@@ -1,4 +1,4 @@
-// threads_draft: 발행한 블로그 글을 스레드(Threads)용 짧은 글 1~3개(타래)로 바꿈
+// threads_draft: 발행한 블로그 글을 스레드(Threads)용 글로 바꿈 (기본: 이야기 1편 + 링크 1편, 선택: 3편 이내 타래)
 // - 블로그 본문에 없는 내용은 만들지 않음
 // - 게시물 하나 500자 이하 (스레드 제한). 블로그 링크는 마지막 게시물 끝에 프로그램이 붙임
 import { generateJson, supabaseHeaders } from './lib.js';
@@ -17,16 +17,15 @@ async function sb(env, path, init = {}) {
 }
 
 const LIMIT = 500;
-const MAX_POSTS = 8;
-// 분량: 본문 길이에 맞춰 게시물 수를 정함 (짧게·보통·길게)
-function lengthRule(len, textLen) {
-  if (len === 'short') return 'posts는 1~2개. 가장 눈길 가는 한두 가지만 맛보기로 보여 주세요.';
-  if (len === 'long') return 'posts는 4~7개. 글의 흐름(계기 → 과정 → 숫자·경험 → 배운 점)을 따라 핵심 내용을 충분히 풀어 쓰세요. 게시물마다 하나의 장면이나 요점을 담고, 각 게시물을 300~420자 정도로 채우세요. 다만 가장 중요한 결론이나 팁 하나는 블로그에서 보도록 남겨 두세요.';
-  const n = textLen < 1500 ? '1~2' : textLen < 4000 ? '2~4' : '3~5';
-  return `posts는 ${n}개 (블로그 본문 ${textLen}자 기준). 게시물마다 하나의 요점을 담고, 너무 짧게 끝내지 말고 각 게시물을 200~420자 정도로 채우세요.`;
-}
+// 형식 (레퍼런스 구조, work/growth/threads-case-study.md '다른 글에도 쓸 수 있는 구조'·'다른 블로거 사례')
+//  - story_link (기본): 1편 = 이야기 전부 + 끝에 교훈 2~3줄 / 2편 = "자세한 이야기는 블로그에" 한 줄 + 원문 주소
+//  - thread3: 긴 글용 3편 이내 타래, 마지막 편 끝에 교훈·원문 주소
+// 길이(짧게/보통/길게)는 1편(타래면 편마다)의 분량
+const FORMATS = ['story_link', 'thread3'];
+const STORY_CHARS = { short: '120~180자 (넘기지 말 것)', normal: '200~280자', long: '300~380자' };   // 교훈 목록은 빼고 센 분량
+const THREAD_CHARS = { short: '각 편 120~180자, 2편', normal: '각 편 180~280자, 2~3편', long: '각 편 280~380자, 3편' };
 const TONES = {
-  polite: '가벼운 존댓말 ("~했어요", "~더라고요"). 블로그보다 짧고 편하게, 친구에게 근황을 말하듯',
+  polite: '블로그와 같은 존댓말 ("~했는데요", "~더라고요", "~했어요"). 블로그보다 짧고 편하게',
   casual: '편한 반말 ("~했다", "~더라", "~인 듯"). 혼잣말이나 일기처럼 짧고 솔직하게'
 };
 
@@ -34,7 +33,8 @@ const SCHEMA = {
   type: 'OBJECT',
   properties: {
     posts: { type: 'ARRAY', items: { type: 'STRING' } },
-    hashtags: { type: 'ARRAY', items: { type: 'STRING' } },
+    lessons: { type: 'ARRAY', items: { type: 'STRING' } },
+    topic_tag: { type: 'STRING' },
     image_hint: { type: 'STRING' }
   },
   required: ['posts']
@@ -61,6 +61,14 @@ function splitLong(text, max) {
   return out;
 }
 
+// 원문에 없는 숫자 찾기 (지어낸 숫자 막기): 결과 글의 숫자가 원문에 그대로 있는지 확인
+export function unknownNumbers(source, output) {
+  const norm = (t) => String(t).replace(/(\d),(?=\d{3})/g, '$1');
+  const src = norm(source).replace(/\s+/g, '');
+  const found = norm(String(output).replace(/https?:\/\/\S+/g, '')).match(/\d+(?:\.\d+)?/g) || [];
+  return [...new Set(found)].filter(n => !src.includes(n));
+}
+
 export async function handleThreadsDraft(body, env, ctx) {
   let title = String(body.title || '').trim().slice(0, 200);
   let raw = body.body;
@@ -80,26 +88,37 @@ export async function handleThreadsDraft(body, env, ctx) {
   const text = plainBody(raw).slice(0, 12000);
   const tone = TONES[body.tone] ? body.tone : 'polite';
   const len = ['short', 'normal', 'long'].includes(body.length) ? body.length : 'normal';
+  const format = FORMATS.includes(body.format) ? body.format : 'story_link';
   if (text.length < 50) return { status: 400, json: { error: '스레드로 바꿀 블로그 본문이 너무 짧습니다 (50자 이상).' } };
   // 한 달 안에 쓴 글은 "지난 글" 말머리 없이
   if (pastDate && (Date.now() - Date.parse(pastDate)) / 864e5 < 30) pastDate = '';
   const pastRule = pastDate ? `
-- 이 글은 ${pastDate}에 쓴 **지난 글**입니다. 첫 게시물 첫 줄에서 예전에 쓴 글이라는 것을 자연스럽게 밝히세요 (예: "${pastDate.slice(0, 7).replace('-', '년 ')}월에 블로그에 썼던 이야기인데요").
+- 이 글은 ${pastDate}에 쓴 **지난 글**입니다. 첫 편 앞부분에서 예전에 블로그에 썼던 이야기라는 것을 자연스럽게 밝히세요 (예: "${pastDate.slice(0, 7).replace('-', '년 ')}월에 블로그에 썼던 이야기인데요").
 - 시세·금리·뉴스처럼 시점이 중요한 내용은 "당시에는"처럼 그때 기준임을 분명히 하고, 지금도 그렇다고 단정하지 마세요.` : '';
 
-  const linkLine = url ? `\n\n전체 글은 블로그에서 👉 ${url}` : '';
-  const prompt = `블로거 "${blogName()}"가 방금 발행한 블로그 글을 스레드(Threads)에 올릴 짧은 글로 바꿉니다.
-스레드를 보는 사람이 "오, 이거 뭐지?" 하고 블로그까지 와 보고 싶게 만드는 것이 목적입니다.
+  const formatRule = format === 'story_link'
+    ? `- posts에는 **1편 하나만** 넣습니다. 이야기를 1편 안에서 완결하세요 (링크 편은 프로그램이 만듭니다). 분량 ${STORY_CHARS[len]}.`
+    : `- posts는 **3편 이내 타래**입니다 (${THREAD_CHARS[len]}). 각 편은 하나의 장면·요점. 앞 편의 마지막 줄은 다음이 궁금한 순간(결과를 말하기 직전)에서 멈추고, 다음 편 첫 줄은 원문의 장면이나 대사로 시작하세요. 마지막 편은 작고 구체적인 마무리로 끝내세요.`;
 
-# 규칙
-- [블로그 본문]에 있는 사실·경험·숫자만 씁니다. 없는 내용, 과장, 확인되지 않은 수치를 만들지 마세요.
+  const prompt = `블로거 "${blogName()}"가 쓴 블로그 글을 스레드(Threads) 게시물로 옮깁니다.
+목적: 스레드에서 스크롤을 멈추게 하고, 이야기를 끝까지 읽은 사람이 블로그 원문까지 오게 하는 것.
+
+# 가장 중요한 규칙 (어기면 안 됨)
+- [블로그 본문]에 있는 사실·숫자·대사·장면만 씁니다. 숫자는 원문에 적힌 그대로만 쓰고, 원문에 없는 숫자·사실·대사는 절대 만들지 않습니다. 원문에 숫자가 없으면 숫자 없이 장면으로 씁니다.
+- 있는 장면을 더 생생하게 다시 쓰는 것은 괜찮지만, 새 사건·새 인물·과장은 안 됩니다.
+
+# 쓰는 법
+${formatRule}
+- 첫 줄: 정보 요약으로 시작하지 마세요. 원문에 있는 **격차나 반전**(전과 후의 차이, 예상과 다른 결과)을 원문의 숫자와 함께 한 줄로. 필자의 경험·감정이 드러나게.
+- 원문에 많은 사람이 겪은 사건(금리 급등, 폭락장 같은)이 나오면 앞쪽에 두어 공감을 얻으세요. 원문에 없으면 만들지 마세요.
+- 원문에 따옴표로 된 말(대사)이 있으면 한 줄 그대로 살리세요. 없으면 만들지 마세요.
+- 휴대폰으로 읽기 좋게: 한 줄은 짧게(20~30자 안팎), 구절마다 줄바꿈, 2~4줄마다 빈 줄 하나로 문단을 나누세요.
 - 말투: ${TONES[tone]}
-- ${lengthRule(len, text.length)} 여러 개면 타래로 이어지는 순서대로, 앞 게시물을 읽고 다음 게시물이 궁금해지도록.
-- 각 게시물은 ${LIMIT - 80}자 이내. 첫 게시물의 첫 줄은 시선을 끄는 한 문장(질문이나 의외의 사실).
-- 한 줄은 짧게, 줄바꿈을 자주. 블로그 서식 기호(==, **, ##, ---)나 목록 기호는 쓰지 마세요. 이모지는 게시물당 0~2개.
-- 마지막 게시물은 블로그로 이어지는 한 문장으로 끝내세요 (링크는 프로그램이 붙이니 주소는 쓰지 마세요).
-- hashtags는 0~2개 ("#"으로 시작, 띄어쓰기 없이). 게시물 본문에는 넣지 마세요.
-- image_hint: 블로그 글의 사진 중 스레드에 같이 올리면 좋을 장면을 한 줄로 (없으면 빈 문자열).${pastRule}
+- 블로그 서식 기호(==, **, ##, ---)나 해시태그, 주소, '1/3' 같은 편 표시는 본문에 쓰지 마세요. 이모지는 편마다 0~1개.
+- 자랑처럼 읽히는 결말은 피하세요.
+- lessons: 읽은 사람이 저장하고 싶은 교훈·조언 2~3개 (각 25자 이내, 원문에 있는 내용·결론에서만. 없으면 빈 배열). 본문(posts)에는 넣지 마세요 — 프로그램이 마지막에 "· " 목록으로 붙입니다.
+- topic_tag: 스레드 주제 태그 후보 1개 (사건·주제 이름, "#" 없이, 10자 이내).
+- image_hint: 원문의 사진 중 같이 올리면 좋을 장면 한 줄 (없으면 빈 문자열).${pastRule}
 
 # [블로그 제목]
 ${title || '(없음)'}
@@ -107,31 +126,47 @@ ${title || '(없음)'}
 # [블로그 본문]
 ${text}`;
 
-  const out = await generateJson(prompt, SCHEMA, env, { temperature: 0.6 });
-  const tags = (Array.isArray(out.hashtags) ? out.hashtags : [])
-    .map(t => '#' + String(t).replace(/^#+/, '').replace(/\s+/g, '')).filter(t => t.length > 1).slice(0, 2);
-  let posts = (Array.isArray(out.posts) ? out.posts : [])
-    .map(p => String(p || '').replace(/https?:\/\/\S+/g, '').replace(/\n{3,}/g, '\n\n').trim())
+  const out = await generateJson(prompt, SCHEMA, env, { temperature: 0.55 });
+  let story = (Array.isArray(out.posts) ? out.posts : [])
+    .map(p => String(p || '').replace(/https?:\/\/\S+/g, '').replace(/^#\S+$/gm, '').replace(/^\s*\d+\s*\/\s*\d+\s*$/gm, '').replace(/\n{3,}/g, '\n\n').trim())
     .filter(Boolean);
-  if (!posts.length) throw new Error('스레드 글을 만들지 못했습니다. 다시 시도해 주세요.');
+  if (!story.length) throw new Error('스레드 글을 만들지 못했습니다. 다시 시도해 주세요.');
+  if (format === 'story_link') story = [story.join('\n\n')];
+  story = story.slice(0, 3);
+  const lessons = (Array.isArray(out.lessons) ? out.lessons : [])
+    .map(l => String(l || '').replace(/^[·\-•*\s]+/, '').trim()).filter(Boolean).slice(0, 3);
+  const lessonBlock = lessons.length ? `\n\n${lessons.map(l => `· ${l}`).join('\n')}` : '';
 
-  // 해시태그·링크를 마지막 게시물에 붙인 뒤 글자 수 맞추기
-  const tail = (tags.length ? `\n\n${tags.join(' ')}` : '') + linkLine;
-  posts = posts.flatMap(p => p.length > LIMIT ? splitLong(p, LIMIT) : [p]).slice(0, MAX_POSTS);
-  const last = posts.length - 1;
-  if (posts[last].length + tail.length > LIMIT) posts.push(tail.trim());
-  else posts[last] += tail;
+  let posts;
+  if (format === 'story_link') {
+    // 500자를 넘을 때만 나눔 (나누면 문단 사이 빈 줄이 사라지므로)
+    const one = story[0] + lessonBlock;
+    posts = one.length > LIMIT ? splitLong(one, LIMIT) : [one];
+    if (url) posts.push(`자세한 이야기는 블로그에 정리해 두었어요 👇\n${url}`);
+  } else {
+    posts = story.flatMap(p => p.length > LIMIT ? splitLong(p, LIMIT) : [p]);
+    const last = posts.length - 1;
+    const tail = lessonBlock + (url ? `\n\n전체 글은 블로그에서 👉 ${url}` : '');
+    if ((posts[last] + tail).length > LIMIT - 8) posts.push(tail.trim());
+    else posts[last] += tail;
+    posts = posts.slice(0, 4);
+    // 타래 표시 1/3 (프로그램이 붙임)
+    if (posts.length > 1) posts = posts.map((p, i) => `${p}\n\n${i + 1}/${posts.length}`);
+  }
 
+  const topicTag = String(out.topic_tag || '').replace(/^#+/, '').trim().slice(0, 30);
   return {
     status: 200,
     json: {
       posts: posts.map(p => ({ text: p, chars: [...p].length })),
       limit: LIMIT,
-      tone,
+      tone, format, length: len,
       has_link: !!url,
       blog_url: url,
       title,
       past_date: pastDate || null,
+      topic_tag: topicTag,
+      unknown_numbers: unknownNumbers(`${title}\n${text}`, story.join('\n') + '\n' + lessons.join('\n')),
       image_hint: String(out.image_hint || '').trim().slice(0, 100)
     }
   };

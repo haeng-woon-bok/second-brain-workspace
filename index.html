@@ -236,12 +236,17 @@
     .tq-row .tq-mark { white-space:nowrap; color:var(--good); font-weight:600; }
     .tq-filter { display:inline-flex; gap:5px; align-items:center; margin-left:10px; font-size:12.5px; color:var(--ink); cursor:pointer; white-space:nowrap; }
     .tq-warn { margin-top:6px; color:var(--bad); font-size:12.5px; }
-    .th-pick { margin-top:14px; display:flex; flex-direction:column; gap:10px; }
-    .th-len-row { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
-    .th-len-btn { font:inherit; display:flex; flex-direction:column; gap:3px; align-items:center; padding:14px 8px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); color:var(--ink); cursor:pointer; }
-    .th-len-btn b { font-size:15px; }
-    .th-len-btn span { font-size:12px; color:var(--faint); }
-    .th-len-btn:hover, .th-len-btn.on { border-color:var(--ink); }
+    .th-opts { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; }
+    .th-opt { display:flex; gap:8px; align-items:center; }
+    .th-opt .k { font-size:12.5px; color:var(--faint); }
+    .seg { display:inline-flex; border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; }
+    .seg button { font-size:13px; padding:6px 11px; color:var(--sub); background:var(--panel); border-left:1px solid var(--line); }
+    .seg button:first-child { border-left:0; }
+    .seg button.on { background:var(--ink); color:var(--panel); font-weight:600; }
+    .th-hint { margin-top:12px; padding:14px; border:1px dashed var(--line); border-radius:var(--radius); color:var(--sub); font-size:13px; }
+    .th-extra { margin-top:10px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; font-size:13px; color:var(--sub); }
+    .th-extra .warn { color:var(--bad); font-weight:600; }
+    .th-post .lab { font-size:11.5px; color:var(--faint); font-weight:600; }
     /* 스레드 성과 */
     .modal.tsm .box { width:min(900px,100%); }
     .ts-conn { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; font-size:13px; color:var(--sub); }
@@ -375,7 +380,7 @@
       .modal { padding:0; }
       .modal .box { min-height:100%; border-radius:0; border:0; padding:16px 14px 24px; }
       .lib .grid { grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
-      .th-len-row { grid-template-columns:1fr; }
+      .th-opt { flex-wrap:wrap; }
       .tq-row { flex-wrap:wrap; }
       .tq-row .t { flex-basis:100%; }
       #toast { left:12px; right:12px; max-width:none; }
@@ -522,20 +527,20 @@
   <div id="th-modal" class="modal thm hidden" onclick="if (event.target === this) closeThreads()">
     <div class="box">
       <h4><span>스레드용 만들기</span><button class="link" onclick="closeThreads()">닫기 ✕</button></h4>
-      <div class="status">블로그를 발행한 뒤, 발행된 글 주소를 넣고 만드세요. 주소는 마지막 게시물 끝에 붙습니다.</div>
+      <div class="status">형식·길이·말투를 고른 뒤 [만들기]를 누르면 만듭니다. 원문에 있는 숫자·대사·사실만 씁니다.</div>
       <div class="th-src" id="th-src"></div>
       <div class="th-row">
         <input id="th-url" placeholder="발행한 블로그 글 주소 (https://blog.naver.com/...)" oninput="this.classList.remove('bad'); refreshThMark()">
-        <select id="th-tone">
-          <option value="polite">가벼운 존댓말 (~했어요)</option>
-          <option value="casual">편한 반말 (~했다)</option>
-        </select>
-        <select id="th-len" title="게시물 개수">
-          <option value="short">짧게 (1~2개)</option>
-          <option value="normal" selected>보통 (글 길이에 맞춰)</option>
-          <option value="long">길게 (4~7개)</option>
-        </select>
-        <button class="btn btn-xs" id="btn-th-make" onclick="makeThreads()">만들기</button>
+      </div>
+      <!-- 고른 뒤 [만들기]를 눌러야만 AI를 부름 (창을 열 때·고를 때는 부르지 않음) -->
+      <div class="th-opts">
+        <div class="th-opt"><span class="k">형식</span><div class="seg" id="th-format" onclick="segPick(event)">
+          <button data-v="story_link" title="1편에 이야기 전부 + 끝에 교훈 2~3줄, 2편은 블로그 원문 주소">이야기 1편 + 링크 1편</button><button data-v="thread3" title="긴 글을 3편 이내로 나눠 이어 올리기">3편 이내 타래</button></div></div>
+        <div class="th-opt"><span class="k">길이</span><div class="seg" id="th-len" onclick="segPick(event)">
+          <button data-v="short">짧게</button><button data-v="normal">보통</button><button data-v="long">길게</button></div></div>
+        <div class="th-opt"><span class="k">말투</span><div class="seg" id="th-tone" onclick="segPick(event)">
+          <button data-v="polite">블로그 존댓말</button><button data-v="casual">반말</button></div></div>
+        <button class="btn" id="btn-th-make" onclick="makeThreads()">만들기</button>
       </div>
       <div class="status" id="th-status"></div>
       <div id="th-posts"></div>
@@ -2293,31 +2298,44 @@
         btn.textContent = '스레드에 올렸어요 ✓'; btn.onclick = () => markThreadsPosted(id, true);
       }
     }
+    // 형식·길이·말투 고르기 (고르기만 함. AI는 [만들기]를 눌러야 부름). 마지막 선택은 이 브라우저에 기억
+    const TH_DEFAULTS = { 'th-format': 'story_link', 'th-len': 'normal', 'th-tone': 'polite' };
+    function segVal(id) { const b = document.querySelector(`#${id} button.on`); return b ? b.dataset.v : TH_DEFAULTS[id]; }
+    function segSet(id, v) { document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+    function segPick(e) {
+      const b = e.target.closest('button[data-v]'); if (!b) return;
+      const id = b.parentElement.id; segSet(id, b.dataset.v);
+      try { localStorage.setItem(`th_opt_${id}`, b.dataset.v); } catch (err) {}
+    }
+    function initThreadOpts() {
+      Object.keys(TH_DEFAULTS).forEach(id => {
+        let v = null; try { v = localStorage.getItem(`th_opt_${id}`); } catch (e) {}
+        segSet(id, v && document.querySelector(`#${id} button[data-v="${v}"]`) ? v : TH_DEFAULTS[id]);
+      });
+    }
+    function showThreadsHint() {
+      document.getElementById('th-posts').innerHTML = '<div class="th-hint">형식·길이·말투를 고른 뒤 <b>[만들기]</b>를 눌러 주세요. 누르기 전에는 만들지 않습니다. (10초쯤 걸립니다)</div>';
+    }
     function openThreads() {
       if (bodyEl().value.trim().length < 50) { showToast('스레드로 바꿀 본문을 먼저 써 주세요 (50자 이상).'); return; }
-      if (THREAD_POST_ID) { THREAD_POSTS = []; document.getElementById('th-posts').innerHTML = ''; }
+      if (THREAD_POST_ID) { THREAD_POSTS = []; }
       setThreadsSource(null);
+      initThreadOpts();
+      if (!THREAD_POSTS.length) { document.getElementById('th-status').textContent = ''; showThreadsHint(); }
       document.getElementById('th-modal').classList.remove('hidden');
-      if (!THREAD_POSTS.length) document.getElementById('th-status').textContent = '';
       document.getElementById(currentPublishedUrl ? 'btn-th-make' : 'th-url').focus();
     }
-    // 내 글 기억·지난 글 목록에서: 창을 열고 길이를 먼저 고른 뒤 변환 (바로 변환하지 않음)
+    // 내 글 기억·지난 글 목록에서: 창만 열고, 형식·길이를 고른 뒤 [만들기]를 눌러야 변환
     function openThreadsForPost(id) {
       closeThreadsQueue();
       THREAD_POSTS = [];
       setThreadsSource(id);
       const q = THREADS_QUEUE.get(id);
       document.getElementById('th-status').textContent = q && q.posted_at ? `이미 ${formatKstDate(q.posted_at)}에 올린 글입니다.` : '';
-      const cur = document.getElementById('th-len').value;
-      const opt = (v, label, sub) => `<button class="th-len-btn${v === cur ? ' on' : ''}" onclick="pickThreadsLength('${v}')"><b>${label}</b><span>${sub}</span></button>`;
-      document.getElementById('th-posts').innerHTML = `<div class="th-pick"><div class="muted">길이를 고르면 스레드용 글을 만듭니다 (10초쯤)</div>
-        <div class="th-len-row">${opt('short', '짧게', '1~2개 · 맛보기')}${opt('normal', '보통', '글 길이에 맞춰')}${opt('long', '길게', '4~7개 · 자세히')}</div></div>`;
+      initThreadOpts();
+      showThreadsHint();
       document.getElementById('th-modal').classList.remove('hidden');
-    }
-    function pickThreadsLength(v) {
-      document.getElementById('th-len').value = v;
-      document.getElementById('th-posts').innerHTML = '';
-      makeThreads();
+      document.getElementById('btn-th-make').focus();
     }
     async function loadThreadsQueue() {
       try {
@@ -2411,22 +2429,33 @@
       }
       btn.disabled = true; st.textContent = '스레드용 글을 만드는 중… (10초쯤)';
       try {
+        const opts = { tone: segVal('th-tone'), length: segVal('th-len'), format: segVal('th-format') };
         const res = await fetch(WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(postId
-          ? { type: 'threads_draft', post_id: postId, tone: document.getElementById('th-tone').value, length: document.getElementById('th-len').value }
-          : { type: 'threads_draft', title: document.getElementById('draft-title').value, body: bodyEl().value, blog_url: url, tone: document.getElementById('th-tone').value, length: document.getElementById('th-len').value }) });
+          ? { type: 'threads_draft', post_id: postId, ...opts }
+          : { type: 'threads_draft', title: document.getElementById('draft-title').value, body: bodyEl().value, blog_url: url, ...opts }) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
         THREAD_POSTS = data.posts.map(p => p.text);
-        st.textContent = `게시물 ${THREAD_POSTS.length}개${THREAD_POSTS.length > 1 ? ' — 첫 게시물을 올린 뒤 나머지는 그 아래 답글(타래)로 이어 올리세요' : ''}. 글은 눌러서 바로 고칠 수 있습니다.` +
-          (data.image_hint ? ` · 같이 올리면 좋을 사진: ${data.image_hint}` : '');
-        renderThreads(data.limit || 500);
+        THREAD_FORMAT = data.format || opts.format;
+        st.textContent = `게시물 ${THREAD_POSTS.length}개${THREAD_POSTS.length > 1 ? ' — 1편을 올린 뒤 나머지는 그 아래 답글로 이어 올리세요' : ''}. 글은 눌러서 바로 고칠 수 있습니다.`;
+        renderThreads(data.limit || 500, data);
       } catch (e) {
         st.textContent = `⚠️ 만들지 못했습니다: ${e.message}`;
       } finally { btn.disabled = false; }
     }
-    function renderThreads(limit) {
-      document.getElementById('th-posts').innerHTML = THREAD_POSTS.map((t, i) => `
+    var THREAD_FORMAT = 'story_link', THREAD_TAG = '';
+    function copyThreadTag() { navigator.clipboard.writeText(THREAD_TAG).then(() => showToast('주제 태그를 복사했습니다.'), e => showToast(`⚠️ 복사 실패: ${e.message}`)); }
+    function renderThreads(limit, data = {}) {
+      THREAD_TAG = data.topic_tag || '';
+      const lab = (i) => THREAD_FORMAT === 'story_link' ? (i === THREAD_POSTS.length - 1 && data.has_link ? `${i + 1}편 · 링크` : `${i + 1}편 · 이야기`) : `${i + 1}편`;
+      const extra = [
+        THREAD_TAG ? `<span>주제 태그 후보: <b>${escapeHtml(THREAD_TAG)}</b> <button class="link" onclick="copyThreadTag()">복사</button></span>` : '',
+        data.image_hint ? `<span>같이 올리면 좋을 사진: ${escapeHtml(data.image_hint)}</span>` : '',
+        (data.unknown_numbers || []).length ? `<span class="warn">⚠️ 원문에서 찾지 못한 숫자: ${data.unknown_numbers.map(escapeHtml).join(', ')} — 올리기 전에 꼭 확인해 주세요</span>` : ''
+      ].filter(Boolean).join('');
+      document.getElementById('th-posts').innerHTML = (extra ? `<div class="th-extra">${extra}</div>` : '') + THREAD_POSTS.map((t, i) => `
         <div class="th-post">
+          <span class="lab">${lab(i)}</span>
           <div class="tx" contenteditable="plaintext-only" oninput="THREAD_POSTS[${i}] = this.innerText; updateThreadCount(${i}, ${limit})">${escapeHtml(t)}</div>
           <div class="ft"><span id="th-count-${i}">${i + 1}/${THREAD_POSTS.length} · ${charLen(t)}/${limit}자</span>
             <button class="btn-sec btn-xs" onclick="copyThread(${i})">복사</button></div>
