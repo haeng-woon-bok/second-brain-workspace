@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>이미지 붙여넣기 테스트 (네이버 에디터)</title>
+<style>
+  :root { --bg:#f3efe6; --card:#fbf9f4; --ink:#2b2824; --sub:#6b645a; --line:#ddd5c6; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.7 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  main { max-width:780px; margin:0 auto; padding:32px 16px 64px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .sub { color:var(--sub); margin:0 0 18px; }
+  ol { padding-left:20px; }
+  .t { background:var(--card); border:1px solid var(--line); border-radius:4px; padding:14px 16px; margin:12px 0; display:grid; grid-template-columns:42px 1fr auto; gap:6px 14px; align-items:center; }
+  .t b.k { font-size:20px; }
+  .t p { margin:0; color:var(--sub); font-size:14px; }
+  button { font:inherit; padding:8px 14px; border:1px solid var(--ink); background:var(--ink); color:var(--card); border-radius:3px; cursor:pointer; white-space:nowrap; }
+  table { border-collapse:collapse; width:100%; margin:8px 0 20px; font-size:14px; background:var(--card); }
+  td, th { border:1px solid var(--line); padding:6px 8px; text-align:left; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:var(--card); padding:8px 16px; border-radius:3px; display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>이미지 붙여넣기 테스트</h1>
+  <p class="sub">스튜디오 초안에 이미지를 넣었을 때, '네이버용 복사' 한 번으로 이미지까지 네이버 에디터에 들어갈 수 있는지 알아보는 시험입니다. 5가지 방식(A~E)을 하나씩 붙여 넣어 봅니다. 이 페이지는 아무것도 저장하지 않습니다.</p>
+
+  <ol>
+    <li>PC Chrome에서 <a href="https://blog.naver.com/dad_luckyhappy/postwrite" target="_blank" rel="noopener noreferrer">네이버 블로그 글쓰기</a>를 엽니다.</li>
+    <li>아래 버튼을 하나 누르고, 에디터 본문에 붙여 넣습니다(Ctrl+V). A부터 E까지 차례로, 한 줄씩 띄워 붙여 넣으면 됩니다.</li>
+    <li>이미지가 들어왔으면 이미지를 오른쪽 클릭 → <b>'이미지 주소 복사'</b>를 해서 주소가 <code>pstatic.net</code>으로 시작하는지(네이버에 올라감) 아닌지(바깥 주소 그대로)를 봐 주세요.</li>
+    <li>끝나면 <b>발행하지 말고</b> 창을 닫고, 임시저장 글이 생겼으면 지워 주세요.</li>
+  </ol>
+
+  <div class="t"><b class="k">A</b><p>글 + <b>네이버 블로그에 이미 올라가 있는 이미지 주소</b>(내 예전 글의 짤)</p><button onclick="copyCase('A')">A 복사</button></div>
+  <div class="t"><b class="k">B</b><p>글 + <b>바깥 사이트 이미지 주소</b>(GitHub에 올린 색 막대 그림)</p><button onclick="copyCase('B')">B 복사</button></div>
+  <div class="t"><b class="k">C</b><p>글 + <b>주소 없이 그림 자체를 글에 넣은 것</b>(base64)</p><button onclick="copyCase('C')">C 복사</button></div>
+  <div class="t"><b class="k">D</b><p><b>이미지만</b> (짤 모음 '복사'와 같은 방식 — 이미 된다고 확인됨, 비교용)</p><button onclick="copyCase('D')">D 복사</button></div>
+  <div class="t"><b class="k">E</b><p>글(서식) + 이미지를 <b>한 번에</b> 담기 (에디터가 둘 중 무엇을 받는지)</p><button onclick="copyCase('E')">E 복사</button></div>
+
+  <p class="sub">결과를 아래처럼 알려 주세요 (PM 또는 dev 세션에 한 줄씩):</p>
+  <table>
+    <tr><th>방식</th><th>글이 들어옴?</th><th>이미지가 보임?</th><th>이미지 주소가 pstatic?</th></tr>
+    <tr><td>A</td><td></td><td></td><td></td></tr><tr><td>B</td><td></td><td></td><td></td></tr>
+    <tr><td>C</td><td></td><td></td><td></td></tr><tr><td>D</td><td>—</td><td></td><td></td></tr><tr><td>E</td><td></td><td></td><td></td></tr>
+  </table>
+</main>
+<div id="toast"></div>
+<script>
+  const WORKER = 'https://slack-second-brain.dloolb7.workers.dev/';
+  const EXTERNAL = new URL('test-assets/paste-test-b.png', location.href).href;
+  let NAVER_IMG = '';
+  // A용: 내 예전 글 짤 하나의 네이버 주소 (공개 요청 meme_list)
+  fetch(WORKER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'meme_list' }) })
+    .then(r => r.json()).then(d => { const m = (d.memes || [])[0]; if (m) NAVER_IMG = `${m.url}?type=w773`; }).catch(() => {});
+
+  function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2600); }
+  // C·D·E용 그림: 화면에서 바로 그린 PNG (노란 형광펜 색 막대 + 글자)
+  function drawPng() {
+    const c = document.createElement('canvas'); c.width = 480; c.height = 270;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff8b2'; g.fillRect(0, 0, 480, 270);
+    g.fillStyle = '#2b2824'; g.font = 'bold 40px sans-serif'; g.fillText('붙여넣기 테스트', 70, 150);
+    return c;
+  }
+  const pngBlob = () => new Promise(ok => drawPng().toBlob(ok, 'image/png'));
+  const para = (t) => `<p>${t}</p>`;
+  async function copyHtml(html, plain) {
+    let ok = false;
+    const on = (e) => { e.clipboardData.setData('text/html', html); e.clipboardData.setData('text/plain', plain); e.preventDefault(); ok = true; };
+    document.addEventListener('copy', on); try { document.execCommand('copy'); } catch (e) {} document.removeEventListener('copy', on);
+    if (!ok) await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })]);
+  }
+  async function copyCase(k) {
+    try {
+      if (k === 'A') {
+        if (!NAVER_IMG) { toast('네이버 이미지 주소를 아직 못 받았습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
+        await copyHtml(para('A. 네이버 이미지 주소') + `<p style="text-align:center;"><img src="${NAVER_IMG}" alt=""></p>` + para('A 끝'), 'A. 네이버 이미지 주소\nA 끝');
+      } else if (k === 'B') {
+        await copyHtml(para('B. 바깥 이미지 주소') + `<p style="text-align:center;"><img src="${EXTERNAL}" alt=""></p>` + para('B 끝'), 'B. 바깥 이미지 주소\nB 끝');
+      } else if (k === 'C') {
+        const data = drawPng().toDataURL('image/png');
+        await copyHtml(para('C. base64 그림') + `<p style="text-align:center;"><img src="${data}" alt=""></p>` + para('C 끝'), 'C. base64 그림\nC 끝');
+      } else if (k === 'D') {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob() })]);
+      } else if (k === 'E') {
+        const html = para('E. 글 + 이미지 함께') + `<p><span style="background-color:#fff8b2;">형광펜 글</span></p>` + para('E 끝');
+        await navigator.clipboard.write([new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob(['E. 글 + 이미지 함께\n형광펜 글\nE 끝'], { type: 'text/plain' }),
+          'image/png': pngBlob()
+        })]);
+      }
+      toast(`${k} 복사했습니다. 네이버 에디터에 붙여 넣어 보세요.`);
+    } catch (e) { toast(`${k} 복사 실패: ${e.message}`); }
+  }
+</script>
+</body>
+</html>
