@@ -111,11 +111,13 @@
     .tab { padding:6px 0; margin-right:18px; font-size:13px; color:var(--sub); border-bottom:2px solid transparent; margin-bottom:-1px; }
     .tab:hover { color:var(--ink); }
     .tab.on { color:var(--ink); border-color:var(--ink); font-weight:600; }
-    .news-item { display:grid; grid-template-columns:22px 1fr; gap:4px; padding:10px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+    .news-item { display:grid; grid-template-columns:22px 1fr auto; gap:4px; padding:10px 0; border-bottom:1px solid var(--line); cursor:pointer; }
     .news-item .no { font-family:var(--mono); font-size:11px; color:var(--faint); padding-top:2px; }
     .news-item .t { font-size:13.5px; line-height:1.45; }
     .news-item .s { font-size:12px; color:var(--sub); margin-top:3px; }
     .news-item:hover .t { text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px; }
+    .news-item .nv-go { font-size:13px; color:var(--faint); text-decoration:none; padding:0 4px; align-self:start; }
+    .news-item .nv-go:hover { color:var(--ink); }
     .news-item.on { background:var(--sunken); margin:0 -10px; padding:10px; border-bottom-color:transparent; }
     .news-item.on .t { font-weight:600; }
 
@@ -278,6 +280,15 @@
     .actions .sp { flex:1; font-size:12px; color:var(--faint); }
 
     /* ===== 첨삭 ===== */
+    /* 2026-12-01 기능 정리: 첨삭은 별도 단계로 두지 않음 → 화면에서만 숨김 (코드·지난 기록은 그대로, 주소에 ?review=1 이면 다시 보임) */
+    body.no-review #btn-review, body.no-review #review-summary, body.no-review #review-panel { display:none !important; }
+    /* 네이버용 복사 직전 점검 */
+    .modal.pcm .box { width:min(520px,100%); }
+    .pc-list { display:flex; flex-direction:column; gap:6px; font-size:14px; }
+    .pc-item { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:var(--radius); background:var(--sunken); }
+    .pc-item.warn { border-color:#e8c53a; background:#fff8d9; color:#2b2824; }
+    .pc-item.ok { color:var(--good); }
+    .pc-acts { display:flex; gap:8px; justify-content:flex-end; }
     .rv-structure { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
     .rv-box { border:1px solid var(--line); border-radius:var(--radius); padding:10px 12px; background:var(--panel); }
     .rv-box .h { font-size:12.5px; font-weight:600; display:flex; align-items:center; gap:6px; }
@@ -333,7 +344,7 @@
     }
   </style>
 </head>
-<body>
+<body class="no-review">
 
   <header>
     <div class="logo">Insight Studio <span id="logo-blog">· dad_luckyhappy</span></div>
@@ -508,6 +519,14 @@
     </div>
   </div>
 
+  <div id="pc-modal" class="modal pcm hidden" onclick="if (event.target === this) closePrecheck()">
+    <div class="box">
+      <h4><span>복사하기 전에 잠깐</span><button class="link" onclick="closePrecheck()">닫기 ✕</button></h4>
+      <div class="pc-list" id="pc-list"></div>
+      <div class="pc-acts"><button class="btn-sec" onclick="precheckFix()">고치러 가기</button><button class="btn" id="btn-pc-copy" onclick="closePrecheck(); doCopyForNaver()">그래도 복사</button></div>
+    </div>
+  </div>
+
   <div id="fb-modal" class="modal fbm hidden" onclick="if (event.target === this) closeFeedback()">
     <div class="box">
       <h4><span>건의하기</span><button class="link" onclick="closeFeedback()">닫기 ✕</button></h4>
@@ -533,6 +552,8 @@
   <script>
     // 환경(블로그)마다 서버가 따로: 주소 끝에 ?studio=tester 로 한 번 열면 이 브라우저가 기억 (?studio=main 으로 되돌림)
     const STUDIOS = { main: 'https://slack-second-brain.dloolb7.workers.dev/', tester: 'https://studio-tester.dloolb7.workers.dev/' };
+    // 첨삭 화면은 숨김(기능 정리 2026-12-01). 주소에 ?review=1 을 붙이면 이 창에서만 다시 보임
+    if (new URLSearchParams(location.search).get('review') === '1') document.body.classList.remove('no-review');
     const STUDIO = (() => {
       const q = new URLSearchParams(location.search).get('studio');
       try {
@@ -842,7 +863,8 @@
           <div>
             <div class="t">${escapeHtml(item.title)}</div>
             ${item.source || item.subtopic ? `<div class="m">${escapeHtml([item.source, item.subtopic].filter(Boolean).join(' · '))}</div>` : ''}
-          </div>`;
+          </div>
+          ${naverNewsUrl(item) ? `<a class="nv-go" href="${escapeHtml(naverNewsUrl(item))}" target="_blank" rel="noopener noreferrer" title="네이버 뉴스에서 보기" onclick="event.stopPropagation()">↗</a>` : ''}`;
         container.appendChild(row);
       });
     }
@@ -854,6 +876,11 @@
       return !!(selectedNews && item && (selectedNews.link && selectedNews.link === item.link || selectedNews.title === item.title));
     }
 
+    // 네이버 뉴스에서 같은 기사 찾기 (저장된 '원문'은 구글 뉴스를 거쳐 가는 주소라 바로 열리지 않을 때가 많음)
+    function naverNewsUrl(item) {
+      const t = String(item && item.title || '').replace(/\s+[-|]\s+[^-|]{1,30}$/, '').trim();
+      return t ? `https://search.naver.com/search.naver?where=news&query=${encodeURIComponent(t)}` : '';
+    }
     function previewNews(item) {
       previewNewsItem = item;
       switchSector(currentSector);
@@ -890,7 +917,8 @@
         (attached
           ? `<button class="btn-sec" onclick="clearSelectedNews()">글 참고 해제</button><span class="muted">이 뉴스를 참고해 글을 쓰는 중</span>`
           : `<button class="btn" onclick="attachPreviewNews()">이 뉴스로 글쓰기</button>`) +
-        (href !== '#' ? `<a class="btn-sec" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">원문 ↗</a>` : '');
+        (naverNewsUrl(item) ? `<a class="btn-sec" href="${escapeHtml(naverNewsUrl(item))}" target="_blank" rel="noopener noreferrer" title="네이버 뉴스에서 이 기사 제목으로 찾기">네이버 뉴스에서 보기 ↗</a>` : '') +
+        (href !== '#' ? `<a class="link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" title="저장된 원래 주소 (구글 뉴스를 거쳐 갑니다)">원문 ↗</a>` : '');
       renderAttachedNews();
     }
 
@@ -1670,16 +1698,47 @@
     }
 
     // 네이버 에디터에 붙여 넣을 서식 HTML + 일반 텍스트를 함께 복사
+    // 네이버용 복사 직전 점검 (별도 첨삭 단계 대신): 채우지 않은 빈칸·숫자 빈칸이 있으면 짧게 알려 줌
+    const GAP_RE = /\[✍️ (보충 필요|숫자)[^\]]*\]/g;
+    function precheckItems(text) {
+      const all = [...text.matchAll(GAP_RE)];
+      const nums = all.filter(m => m[1] === '숫자'), gaps = all.filter(m => m[1] !== '숫자');
+      const items = [];
+      if (nums.length) items.push({ warn: true, text: `숫자 빈칸 <b>${nums.length}곳</b> — ${nums.slice(0, 3).map(m => escapeHtml(m[0])).join(', ')}${nums.length > 3 ? ' …' : ''}`, at: nums[0].index });
+      if (gaps.length) items.push({ warn: true, text: `보충 필요 <b>${gaps.length}곳</b>`, at: gaps[0].index });
+      return items;
+    }
+    let precheckAt = -1;
+    function closePrecheck() { document.getElementById('pc-modal').classList.add('hidden'); }
+    function precheckFix() {
+      closePrecheck();
+      const el = document.getElementById('refined-output');
+      if (precheckAt < 0) { el.focus(); return; }
+      const end = el.value.indexOf(']', precheckAt) + 1 || precheckAt;
+      el.focus(); el.setSelectionRange(precheckAt, end);
+      // 선택한 곳이 보이도록 대략 그 줄로 스크롤
+      const line = el.value.slice(0, precheckAt).split(/\n/).length;
+      el.scrollTop = Math.max(0, (line - 3) * parseFloat(getComputedStyle(el).lineHeight || 24));
+    }
     async function copyForNaver() {
       const text = document.getElementById('refined-output').value.trim();
       if (!text) {
         showToast('⚠️ 복사할 내용이 없습니다.');
         return;
       }
-      const gaps = (text.match(/\[✍️ 보충 필요/g) || []).length;
-      if (gaps && !confirm(`아직 채우지 않은 [✍️ 보충 필요]가 ${gaps}곳 있습니다. 그래도 복사할까요?`)) {
+      const items = precheckItems(document.getElementById('refined-output').value);
+      if (items.length) {
+        precheckAt = Math.min(...items.map(i => i.at));
+        document.getElementById('pc-list').innerHTML = items.map(i => `<div class="pc-item${i.warn ? ' warn' : ''}"><span>${i.text}</span></div>`).join('') +
+          '<div class="muted" style="font-size:12.5px">숫자는 지어내지 않습니다. 아는 값(어림값도 좋아요)으로 채우거나, 문장을 고쳐 빈칸을 지워 주세요.</div>';
+        document.getElementById('pc-modal').classList.remove('hidden');
+        document.getElementById('btn-pc-copy').focus();
         return;
       }
+      return doCopyForNaver();
+    }
+    async function doCopyForNaver() {
+      const text = document.getElementById('refined-output').value.trim();
       const plain = NaverFormat.toPlain(text);
       try {
         await NaverFormat.copyRich(NaverFormat.toHtmlA(text), plain);
@@ -2335,7 +2394,7 @@
     // ---------- 스레드 성과 (블로그 주인 전용: Worker가 매일 아침 Threads API로 모은 숫자) ----------
     let TS_DATA = null;
     function closeThreadsStats() { document.getElementById('ts-modal').classList.add('hidden'); }
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeThreadsStats(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeThreadsStats(); closePrecheck(); } });
     async function openThreadsStats() {
       document.getElementById('ts-modal').classList.remove('hidden');
       const st = document.getElementById('ts-status'), body = document.getElementById('ts-body');

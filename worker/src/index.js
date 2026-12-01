@@ -267,7 +267,7 @@ export function formatSlackDraft(result) {
   const pct = Math.round((m.ai_ratio || 0) * 100);
   const head = `📝 *내 문체로 정리한 초안* · AI가 덧붙인 문장 ${pct}%` + (m.gap_count ? ` · ✍️ 보충 필요 ${m.gap_count}곳` : '');
   const gaps = (m.gaps || []).length ? `\n\n*보충할 곳*\n${m.gaps.map(g => `• ${g}`).join('\n')}` : '';
-  const foot = `\n\n_첨삭까지 이어서 하려면 웹 스튜디오에 붙여 넣으세요: ${STUDIO_URL}_`;
+  const foot = `\n\n_다듬고 네이버용으로 복사하려면 웹 스튜디오에 붙여 넣으세요: ${STUDIO_URL}_`;
   return `${head}\n\n${result.draft}${gaps}${foot}`;
 }
 
