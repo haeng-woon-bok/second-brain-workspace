@@ -338,9 +338,47 @@
     /* ===== 토스트 ===== */
     #toast { position:fixed; right:24px; bottom:24px; background:var(--ink); color:var(--bg); font-size:13px; padding:10px 16px; border-radius:var(--radius); z-index:50; max-width:420px; }
 
+    /* ===== 좁은 화면 (D12 휴대폰 화면): 아래 탭으로 칸 바꾸기 ===== */
+    .mtabs { display:none; }
+    @supports (height:100dvh) { html, body { height:100dvh; } }
     @media (max-width: 1100px) {
-      main { grid-template-columns:280px minmax(0,1fr); }
+      main { grid-template-columns:280px minmax(0,1fr); padding-bottom:58px; }
       .right { display:none; }
+      .mtabs { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:40; gap:6px; background:var(--panel); border-top:1px solid var(--line); padding:6px 10px calc(6px + env(safe-area-inset-bottom)); }
+      .mtabs button { flex:1; padding:9px 0; border-radius:var(--radius); font-size:14px; color:var(--sub); }
+      .mtabs button.on { background:var(--sunken); color:var(--ink); font-weight:600; }
+      .mtabs .only-phone { display:none; }
+      /* 태블릿·좁은 PC: '내 글 기억'은 오른쪽에서 열리는 칸 */
+      body[data-pane="memory"] .right { display:flex; position:fixed; top:52px; right:0; bottom:58px; width:min(380px,100%); z-index:30; box-shadow:-10px 0 28px rgba(0,0,0,.14); }
+      #toast { bottom:72px; }
+    }
+    @media (max-width: 760px) {
+      header { height:auto; flex-wrap:wrap; padding:8px 12px; gap:8px; }
+      .logo span { display:none; }
+      .draftbar { order:3; margin-left:0; flex-basis:100%; max-width:none; }
+      main { grid-template-columns:minmax(0,1fr); }
+      .left, .center { display:none; }
+      body[data-pane="news"] .left { display:flex; }
+      body:not([data-pane]) .center, body[data-pane="write"] .center { display:flex; }
+      body[data-pane="memory"] .right { position:static; width:auto; box-shadow:none; border-left:0; }
+      .left { padding:14px; }
+      .center { padding:14px 14px 24px; gap:12px; }
+      .right .head { padding:14px 14px 10px; }
+      .mem-list { padding:4px 14px 16px; }
+      .mtabs .only-phone { display:block; }
+      .fmt { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
+      .fmt .fb { flex-shrink:0; }
+      .actions { flex-wrap:wrap; }
+      .actions .btn, .actions .btn-sec { flex:1 1 auto; justify-content:center; padding-top:10px; padding-bottom:10px; }
+      /* 휴대폰에서 입력칸을 누르면 화면이 확대되지 않도록 16px */
+      input, select, textarea, .area { font-size:16px !important; }
+      .modal { padding:0; }
+      .modal .box { min-height:100%; border-radius:0; border:0; padding:16px 14px 24px; }
+      .lib .grid { grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
+      .th-len-row { grid-template-columns:1fr; }
+      .tq-row { flex-wrap:wrap; }
+      .tq-row .t { flex-basis:100%; }
+      #toast { left:12px; right:12px; max-width:none; }
     }
   </style>
 </head>
@@ -461,6 +499,12 @@
       <div id="post-reader" class="reader hidden"></div>
     </section>
   </main>
+
+  <nav class="mtabs" aria-label="화면 바꾸기">
+    <button class="only-phone" data-pane="news" onclick="setPane('news')">뉴스</button>
+    <button data-pane="write" class="on" onclick="setPane('write')">쓰기</button>
+    <button data-pane="memory" onclick="setPane(document.body.dataset.pane === 'memory' ? 'write' : 'memory')">내 글 기억</button>
+  </nav>
 
   <div id="toast" class="hidden"></div>
 
@@ -876,6 +920,13 @@
       return !!(selectedNews && item && (selectedNews.link && selectedNews.link === item.link || selectedNews.title === item.title));
     }
 
+    // 좁은 화면: 아래 탭으로 칸 바꾸기 (뉴스 / 쓰기 / 내 글 기억)
+    const isPhone = () => matchMedia('(max-width: 760px)').matches;
+    function setPane(p) {
+      document.body.dataset.pane = p;
+      document.querySelectorAll('.mtabs button').forEach(b => b.classList.toggle('on', b.dataset.pane === p));
+      if (isPhone()) window.scrollTo(0, 0);
+    }
     // 네이버 뉴스에서 같은 기사 찾기 (저장된 '원문'은 구글 뉴스를 거쳐 가는 주소라 바로 열리지 않을 때가 많음)
     function naverNewsUrl(item) {
       const t = String(item && item.title || '').replace(/\s+[-|]\s+[^-|]{1,30}$/, '').trim();
@@ -883,6 +934,7 @@
     }
     function previewNews(item) {
       previewNewsItem = item;
+      if (isPhone()) setPane('write');
       switchSector(currentSector);
       renderNewsCard();
       renderMemory();
@@ -1572,6 +1624,7 @@
 
     // 오른쪽 "내 글 기억" 카드 → 본문 커서 아래에 연결 글 줄
     function insertPostLink(id) {
+      if (matchMedia('(max-width: 1100px)').matches) setPane('write');
       const a = ARCHIVES_CACHE.find(x => x.id === id);
       if (!a || !a.link) { showToast('이 글은 주소가 없습니다.'); return; }
       insertBlock(`관련글 : [${a.title.replace(/[\[\]]/g, '')}](${a.link})`);
