@@ -22,6 +22,10 @@ name = "AI_LIMITER"
 namespace_id = "1001"
 simple = { limit = 10, period = 60 }
 
+# 얼리 액세스 신청(랜딩 페이지) 받기: 공개 승인 전에는 "false" (사용자 승인 후 "true"로 바꿔 배포)
+[vars]
+WAITLIST_OPEN = "false"
+
 # 매일 07:30(한국 시각) 스레드 인사이트 모으기 (블로그 주인 전용, 연결 전이면 아무것도 안 함)
 # 스레드 연결용 시크릿(사용자가 넣음): THREADS_APP_ID, THREADS_APP_SECRET, TOKEN_ENC_KEY
 [triggers]

@@ -12,6 +12,7 @@ import { getPublishDates, sortByPublished } from './published.js';
 import { IMAGE_TYPES, MARK_TYPES, handleImageRequest } from './images.js';
 import { initProfile, profileInfo } from './profile.js';
 import { handleThreadsDraft, handleThreadsQueue, THREADS_TYPES, THREADS_KEY_TYPES } from './threads.js';
+import { handleWaitlist } from './waitlist.js';
 import { INSIGHT_TYPES, handleInsightsRequest, handleCallback, handleMetaCallback, collectThreadsInsights } from './threads-insights.js';
 
 // 아카이브 목록에 필요한 컬럼만 조회 (embedding·본문 전체 제외 → 응답 크기 대폭 감소)
@@ -163,6 +164,22 @@ export default {
       }
       try {
         const { status, json } = await handleThreadsQueue(body, env, ctx);
+        return jsonResponse(json, status);
+      } catch (e) {
+        return jsonResponse({ error: e.message }, 502);
+      }
+    }
+
+    // 얼리 액세스 신청 (랜딩 페이지, 로그인 없이). wrangler.toml WAITLIST_OPEN = "true" 일 때만 받음
+    if (body.type === 'waitlist_join') {
+      if (String(env.WAITLIST_OPEN || '') !== 'true') return jsonResponse({ error: '아직 신청을 받지 않습니다. 곧 열 예정입니다.', code: 'waitlist_closed' }, 503);
+      if (env.AI_LIMITER) {
+        const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+        const { success } = await env.AI_LIMITER.limit({ key: `waitlist:${ip}` });
+        if (!success) return jsonResponse({ error: '요청이 너무 많습니다. 1분 뒤 다시 시도해 주세요.' }, 429);
+      }
+      try {
+        const { status, json } = await handleWaitlist(body, env);
         return jsonResponse(json, status);
       } catch (e) {
         return jsonResponse({ error: e.message }, 502);
