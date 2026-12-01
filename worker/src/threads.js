@@ -154,17 +154,22 @@ const QUEUE_SCHEMA = {
   }
 };
 
+// 표가 정말 없을 때만 '표 없음' (예전에는 오류 글에 'threads_queue'만 있어도 표 없음으로 말해 진짜 원인이 가려졌음)
 async function tableMissing(res) {
   if (res.ok) return false;
+  if (res.status === 404) return true;
   const t = await res.clone().text();
-  return /threads_queue/.test(t) || res.status === 404;
+  return /PGRST205|42P01/.test(t);
+}
+async function failText(res) {
+  return `HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`;
 }
 
 export async function handleThreadsQueue(body, env, ctx) {
   if (body.type === 'threads_queue_get') {
     const res = await sb(env, 'threads_queue?select=post_id,bucket,series,priority,reason,posted_at&limit=2000');
     if (await tableMissing(res)) return { status: 200, json: { ready: false, queue: [] } };
-    if (!res.ok) throw new Error(`threads_queue HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`스레드 기록을 읽지 못했습니다 (${await failText(res)})`);
     return { status: 200, json: { ready: true, queue: await res.json() } };
   }
 
@@ -174,8 +179,10 @@ export async function handleThreadsQueue(body, env, ctx) {
     const row = { post_id: id, posted_at: body.posted === false ? null : new Date().toISOString(), updated_at: new Date().toISOString() };
     const res = await sb(env, 'threads_queue?on_conflict=post_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' }, body: JSON.stringify(row) });
     if (await tableMissing(res)) return { status: 503, json: { error: '스레드 기록 표가 아직 없습니다 (SQL 009 실행 필요).', code: 'table_missing' } };
-    if (!res.ok) throw new Error(`올림 표시 저장 실패 (HTTP ${res.status})`);
-    return { status: 200, json: { mark: (await res.json())[0] } };
+    if (!res.ok) throw new Error(`올림 표시 저장 실패 (${await failText(res)})`);
+    const mark = (await res.json())[0];
+    if (!mark) throw new Error('올림 표시가 저장되지 않았습니다 (응답이 비어 있음).');
+    return { status: 200, json: { mark } };
   }
 
   // threads_queue_build: 아직 분류하지 않은 글(또는 rebuild면 전부)을 AI가 한 번에 분류
