@@ -240,6 +240,24 @@
     .th-len-btn b { font-size:15px; }
     .th-len-btn span { font-size:12px; color:var(--faint); }
     .th-len-btn:hover, .th-len-btn.on { border-color:var(--ink); }
+    /* 스레드 성과 */
+    .modal.tsm .box { width:min(900px,100%); }
+    .ts-conn { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; font-size:13px; color:var(--sub); }
+    .ts-conn .err { color:var(--bad); flex-basis:100%; }
+    .ts-cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+    .ts-card { border:1px solid var(--line); border-radius:var(--radius); background:var(--sunken); padding:10px 12px; }
+    .ts-card .k { font-size:12px; color:var(--faint); }
+    .ts-card .v { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--ink); }
+    .ts-card .d { font-size:11.5px; color:var(--sub); }
+    .ts-card .d.up { color:var(--good); } .ts-card .d.down { color:var(--bad); }
+    .ts-sec { margin-top:6px; font-size:13px; font-weight:600; color:var(--ink); }
+    .ts-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    .ts-table th, .ts-table td { border-bottom:1px solid var(--line); padding:6px 6px; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .ts-table th { color:var(--faint); font-weight:500; }
+    .ts-table td.t, .ts-table th.t { text-align:left; white-space:normal; min-width:200px; }
+    .ts-table td.t a { color:var(--ink); }
+    .ts-table td.t .m { display:block; font-size:11px; color:var(--faint); }
+    .ts-wrap { overflow-x:auto; }
     /* 건의하기 */
     #btn-feedback { font:inherit; font-size:13px; font-weight:600; color:#3a2f00; background:#ffe46b; border:1px solid #e8c53a; border-radius:999px; padding:5px 14px; cursor:pointer; margin-right:6px; box-shadow:0 1px 0 rgba(0,0,0,.08); }
     #btn-feedback:hover { background:#ffd93b; }
@@ -424,6 +442,7 @@
           <input id="archive-search" type="text" placeholder="예전에 쓴 글 찾기 (예: 금리, 재개발)" oninput="renderMemory()" />
           <button onclick="triggerSearchAll()" class="btn-sec btn-xs">전체</button>
           <button onclick="openThreadsQueue()" class="btn-sec btn-xs" title="지난 글 목록에서 골라 스레드용으로 만들고, 올린 글을 표시">지난 글 스레드</button>
+          <button onclick="openThreadsStats()" class="btn-sec btn-xs" title="스레드 조회·좋아요·링크 클릭을 매일 자동으로 모은 숫자">스레드 성과</button>
         </div>
         <div class="mem-mode" id="mem-mode"></div>
       </div>
@@ -478,6 +497,14 @@
       <div class="status" id="tq-status"></div>
       <div id="tq-today"></div>
       <div id="tq-list"></div>
+    </div>
+  </div>
+
+  <div id="ts-modal" class="modal tsm hidden" onclick="if (event.target === this) closeThreadsStats()">
+    <div class="box">
+      <h4><span>스레드 성과 · 매일 아침 자동으로 모은 숫자</span><button class="link" onclick="closeThreadsStats()">닫기 ✕</button></h4>
+      <div class="status" id="ts-status"></div>
+      <div id="ts-body"></div>
     </div>
   </div>
 
@@ -2304,6 +2331,106 @@
       catch (e) { showToast(`⚠️ 복사 실패: ${e.message}`); }
     }
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeThreads(); });
+
+    // ---------- 스레드 성과 (블로그 주인 전용: Worker가 매일 아침 Threads API로 모은 숫자) ----------
+    let TS_DATA = null;
+    function closeThreadsStats() { document.getElementById('ts-modal').classList.add('hidden'); }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeThreadsStats(); });
+    async function openThreadsStats() {
+      document.getElementById('ts-modal').classList.remove('hidden');
+      const st = document.getElementById('ts-status'), body = document.getElementById('ts-body');
+      if (!getWorkKey()) { st.innerHTML = '스레드 성과는 작업 키(⚿)가 있는 기기에서만 볼 수 있습니다. <button class="link" onclick="setWorkKey(); openThreadsStats()">작업 키 넣기</button>'; body.innerHTML = ''; return; }
+      st.textContent = '불러오는 중…';
+      const { status, data } = await draftApi('threads_insights_get').catch(e => ({ status: 0, data: { error: e.message } }));
+      if (status !== 200) { st.textContent = `⚠️ 불러오지 못했습니다: ${data.error || status}`; body.innerHTML = ''; return; }
+      TS_DATA = data;
+      renderThreadsStats();
+    }
+    async function connectThreads() {
+      const { status, data } = await draftApi('threads_connect_start');
+      if (status !== 200) { showToast(`⚠️ ${data.error || status}`); return; }
+      window.open(data.url, '_blank', 'noopener');
+      document.getElementById('ts-status').textContent = '새 탭에서 Threads 허용을 마치면 이 창으로 돌아와 [새로 보기]를 눌러 주세요.';
+    }
+    async function collectThreadsNow(btn) {
+      if (btn) btn.disabled = true;
+      document.getElementById('ts-status').textContent = '스레드에서 숫자를 모으는 중… (10~20초)';
+      const { status, data } = await draftApi('threads_collect_now').catch(e => ({ status: 0, data: { error: e.message } }));
+      if (status !== 200) { document.getElementById('ts-status').textContent = `⚠️ 모으지 못했습니다: ${data.error || status}`; if (btn) btn.disabled = false; return; }
+      const r = data.result || {};
+      showToast(r.skipped ? '아직 스레드가 연결되지 않았습니다.' : `📊 게시물 ${(r.posts || 0) + (r.chain || 0)}개, 숫자 ${r.measured || 0}개를 모았습니다.`);
+      openThreadsStats();
+    }
+    const tsNum = (v) => v === null || v === undefined ? '–' : Number(v).toLocaleString('ko-KR');
+    const tsAvg = (list, k) => { const v = list.map(x => x[k]).filter(x => typeof x === 'number'); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    const tsSum = (list, k) => list.reduce((a, x) => a + (Number(x[k]) || 0), 0);
+    function tsCard(label, cur, prev, fmt = (v) => tsNum(v === null ? null : Math.round(v))) {
+      let d = '';
+      if (cur !== null && prev !== null && prev !== undefined) {
+        const diff = cur - prev;
+        d = `<div class="d ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">지난 7일 대비 ${diff > 0 ? '+' : ''}${fmt(diff)}</div>`;
+      } else if (cur !== null) d = '<div class="d">비교할 지난 주 숫자 없음</div>';
+      return `<div class="ts-card"><div class="k">${label}</div><div class="v">${cur === null ? '–' : fmt(cur)}</div>${d}</div>`;
+    }
+    function renderThreadsStats() {
+      const st = document.getElementById('ts-status'), body = document.getElementById('ts-body'), d = TS_DATA || {};
+      if (!d.ready) { st.textContent = '스레드 숫자를 저장할 표가 아직 없습니다. Supabase에서 SQL 010을 먼저 실행해 주세요.'; body.innerHTML = ''; return; }
+      if (!d.configured) { st.textContent = 'Worker에 스레드 앱 정보(THREADS_APP_ID · THREADS_APP_SECRET · TOKEN_ENC_KEY)가 아직 없습니다. 안내 문서대로 넣은 뒤 연결해 주세요.'; body.innerHTML = ''; return; }
+      const c = d.connection;
+      if (!c) { st.innerHTML = '아직 스레드가 연결되지 않았습니다. <button class="btn btn-xs" onclick="connectThreads()">스레드 연결</button> <button class="link" onclick="openThreadsStats()">새로 보기</button>'; body.innerHTML = ''; return; }
+      const days = c.expires_at ? Math.round((Date.parse(c.expires_at) - Date.now()) / 864e5) : null;
+      st.innerHTML = `<div class="ts-conn"><span>@${escapeHtml(c.username || '')} 연결됨</span>
+        <span>마지막 수집 ${c.last_collect_at ? escapeHtml(formatKstDate(c.last_collect_at)) + ' ' + new Date(c.last_collect_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' }) : '아직 없음'}</span>
+        <span>토큰 ${days === null ? '' : days > 0 ? `${days}일 남음 (매주 자동 갱신)` : '만료 — 다시 연결해 주세요'}</span>
+        <button class="btn-sec btn-xs" onclick="collectThreadsNow(this)">지금 모으기</button>
+        <button class="link" onclick="connectThreads()">다시 연결</button>
+        ${c.last_error ? `<span class="err">마지막 수집 때 문제: ${escapeHtml(c.last_error)}</span>` : ''}</div>`;
+
+      // 타래(첫 편 + 이어진 편) 단위로 묶기
+      const roots = new Map();
+      for (const p of d.posts || []) if (!p.is_chain) roots.set(p.media_id, { root: p, parts: [] });
+      for (const p of d.posts || []) if (p.is_chain && roots.has(p.root_id)) roots.get(p.root_id).parts.push(p);
+      const threads = [...roots.values()].map(t => ({ ...t, parts: t.parts.sort((a, b) => String(a.posted_at).localeCompare(String(b.posted_at))) }))
+        .sort((a, b) => String(b.root.posted_at).localeCompare(String(a.root.posted_at)));
+      const age = (t) => (Date.now() - Date.parse(t.root.posted_at)) / 864e5;
+      const m = (t) => t.root.metrics || {};
+      const cur = threads.filter(t => age(t) < 7), prev = threads.filter(t => age(t) >= 7 && age(t) < 14);
+      const curM = cur.map(m).filter(x => x.media_id), prevM = prev.map(m).filter(x => x.media_id);
+      // 계정 숫자: 최근 7일 / 그 전 7일 (한국 날짜)
+      const kday = (n) => formatKstDate(new Date(Date.now() - n * 864e5).toISOString());
+      const acc = d.account || [];
+      const inRange = (a, from, to) => a.metric_date >= kday(from) && a.metric_date < kday(to);
+      const acc7 = acc.filter(a => inRange(a, 7, 0)), acc14 = acc.filter(a => inRange(a, 14, 7));
+      const fol = acc.filter(a => typeof a.followers_count === 'number');
+      const folNow = fol.length ? fol[fol.length - 1].followers_count : null;
+      const folWeek = [...fol].reverse().find(a => a.metric_date <= kday(7));   // 7일 전(또는 그 전) 마지막 값
+      const clicks = new Map();
+      acc7.forEach(a => (a.clicks || []).forEach(x => clicks.set(x.link_url, (clicks.get(x.link_url) || 0) + x.value)));
+      const clickTotal = [...clicks.values()].reduce((a, b) => a + b, 0);
+      const clicksPrev = acc14.reduce((s, a) => s + (a.clicks || []).reduce((t, x) => t + x.value, 0), 0);
+      const hasAcc7 = acc7.some(a => typeof a.views === 'number');
+
+      let html = `<div class="ts-sec">최근 7일 (첫 편 기준 평균, 숫자가 작으면 2~3주 평균으로 보세요)</div><div class="ts-cards">
+        ${tsCard('올린 타래', cur.length, threads.length ? prev.length : null)}
+        ${tsCard('평균 조회', tsAvg(curM, 'views'), prevM.length ? tsAvg(prevM, 'views') : null)}
+        ${tsCard('평균 좋아요', tsAvg(curM, 'likes'), prevM.length ? tsAvg(prevM, 'likes') : null, (v) => v === null ? '–' : (Math.round(v * 10) / 10).toString())}
+        ${tsCard('평균 답글', tsAvg(curM, 'replies'), prevM.length ? tsAvg(prevM, 'replies') : null, (v) => v === null ? '–' : (Math.round(v * 10) / 10).toString())}
+        ${tsCard('링크 클릭 (계정 전체)', hasAcc7 ? clickTotal : null, acc14.length ? clicksPrev : null)}
+        ${tsCard('팔로워', folNow, folWeek ? folWeek.followers_count : null)}
+      </div>`;
+      if (clicks.size) html += `<div class="ts-sec">링크별 클릭 (최근 7일)</div><div class="ts-wrap"><table class="ts-table"><tr><th class="t">주소</th><th>클릭</th></tr>` +
+        [...clicks].sort((a, b) => b[1] - a[1]).map(([u, v]) => `<tr><td class="t"><a href="${escapeHtml(safeUrl(u))}" target="_blank" rel="noopener noreferrer">${escapeHtml(u)}</a></td><td>${tsNum(v)}</td></tr>`).join('') + '</table></div>';
+      html += `<div class="ts-sec">게시물별 (최근 35일 · 숫자는 가장 최근에 모은 값)</div>`;
+      html += threads.length ? `<div class="ts-wrap"><table class="ts-table"><tr><th class="t">올린 날 · 첫 줄</th><th>조회</th><th>좋아요</th><th>답글</th><th>리포스트</th><th>공유</th><th>이어진 편 조회</th></tr>` +
+        threads.map(t => {
+          const r = m(t), first = String(t.root.text_head || '').split('\n').find(l => l.trim()) || '(글 없음)';
+          const partsV = t.parts.map((p, i) => `${i + 2}편 ${tsNum(p.metrics && p.metrics.views)}`).join(' · ');
+          const link = (t.root.link_urls || []).length || t.parts.some(p => (p.link_urls || []).length) ? ' 🔗' : '';
+          return `<tr><td class="t"><a href="${escapeHtml(safeUrl(t.root.permalink || '#'))}" target="_blank" rel="noopener noreferrer">${escapeHtml(first.slice(0, 60))}</a>${link}<span class="m">${escapeHtml(formatKstDate(t.root.posted_at))}${t.parts.length ? ` · ${t.parts.length + 1}편 타래` : ''}${r.snapshot_date ? ` · ${escapeHtml(r.snapshot_date.slice(5).replace('-', '.'))} 기준` : ''}</span></td>
+            <td>${tsNum(r.views)}</td><td>${tsNum(r.likes)}</td><td>${tsNum(r.replies)}</td><td>${tsNum(r.reposts)}</td><td>${tsNum(r.shares)}</td><td>${escapeHtml(partsV || '–')}</td></tr>`;
+        }).join('') + '</table></div>' : '<div class="empty">아직 모은 게시물이 없습니다. [지금 모으기]를 눌러 보세요.</div>';
+      body.innerHTML = html;
+    }
 
     // ---------- 건의하기 (테스터 환경: 남긴 건의는 그 환경 DB에, 작업 키 필요) ----------
     let FEEDBACK = [];

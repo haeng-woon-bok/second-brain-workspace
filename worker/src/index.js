@@ -12,6 +12,7 @@ import { getPublishDates, sortByPublished } from './published.js';
 import { IMAGE_TYPES, MARK_TYPES, handleImageRequest } from './images.js';
 import { initProfile, profileInfo } from './profile.js';
 import { handleThreadsDraft, handleThreadsQueue, THREADS_TYPES, THREADS_KEY_TYPES } from './threads.js';
+import { INSIGHT_TYPES, handleInsightsRequest, handleCallback, handleMetaCallback, collectThreadsInsights } from './threads-insights.js';
 
 // 아카이브 목록에 필요한 컬럼만 조회 (embedding·본문 전체 제외 → 응답 크기 대폭 감소)
 const ARCHIVE_COLUMNS = 'id,created_at,title,summary,tags,source_url';
@@ -32,6 +33,12 @@ export default {
       new Response(JSON.stringify(obj), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
     if (request.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+    // 스레드 연결 (블로그 주인 전용): Threads 허용 후 돌아오는 곳, Meta의 연결 해제·데이터 삭제 알림
+    const path = new URL(request.url).pathname;
+    if (path === '/threads/callback' && request.method === 'GET') return handleCallback(request, env, ctx);
+    if (path === '/threads/deauthorize' && request.method === 'POST') return handleMetaCallback(request, env, 'deauthorize');
+    if (path === '/threads/delete' && request.method === 'POST') return handleMetaCallback(request, env, 'delete');
+    if (path === '/threads/deleted') return new Response('스레드 연결 정보(토큰)를 지웠습니다. Your Threads connection data has been deleted.', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     if (request.method !== 'POST') return new Response('OK', { status: 200 });
 
     let body;
@@ -162,6 +169,25 @@ export default {
       }
     }
 
+    if (INSIGHT_TYPES.has(body.type)) {
+      const auth = await checkWorkKey(request, env);
+      if (auth === 'not_configured') return jsonResponse({ error: '서버에 작업 키(WORK_KEY)가 아직 설정되지 않았습니다.', code: 'work_key_not_configured' }, 503);
+      if (auth !== 'ok') {
+        if (env.AI_LIMITER) {
+          const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+          const { success } = await env.AI_LIMITER.limit({ key: `auth:${ip}` });
+          if (!success) return jsonResponse({ error: '요청이 너무 많습니다. 1분 뒤 다시 시도해 주세요.' }, 429);
+        }
+        return jsonResponse({ error: '작업 키가 올바르지 않습니다.', code: 'work_key_invalid' }, 401);
+      }
+      try {
+        const { status, json } = await handleInsightsRequest(body, env, request);
+        return jsonResponse(json, status);
+      } catch (e) {
+        return jsonResponse({ error: e.message }, 502);
+      }
+    }
+
     if (body.type === 'threads_draft') {
       try {
         const { status, json } = await handleThreadsDraft(body, env, ctx);
@@ -220,6 +246,14 @@ export default {
     }
 
     return jsonResponse({ error: 'Invalid request' }, 400);
+  },
+
+  // 매일 아침 Cron (wrangler.toml [triggers]): 스레드 인사이트 모으기 — 연결 전이면 아무것도 안 함
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(collectThreadsInsights(env).then(
+      r => console.log('스레드 인사이트 수집:', JSON.stringify(r)),
+      e => console.warn('스레드 인사이트 수집 실패:', e.message)
+    ));
   }
 };
 
