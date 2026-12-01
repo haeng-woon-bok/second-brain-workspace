@@ -1,5 +1,6 @@
 // 얼리 액세스 신청 (랜딩 페이지 landing.html → waitlist_join, 로그인 없이 받는 공개 요청)
-// - 이메일(필수), 네이버 블로그 주소(선택), 선택 설문, 동의 3개(개인정보 필수 · 만 14세 이상 필수 · 광고 선택)
+// - 이메일(필수), 네이버 블로그 주소(선택), 선택 설문, 동의 4개(개인정보 필수 · 국외 이전 필수 · 만 14세 이상 필수 · 광고 선택)
+// - 동의 철회·삭제 요청은 문의 이메일로 받아 운영자가 행을 실제로 지움 (상태값으로 남기지 않음)
 // - 스팸 막기: 숨은 칸(봇만 채움), 너무 빨리 보낸 신청 무시, IP당 분당 횟수 제한(index.js), 같은 이메일은 한 번만
 // - 표: waitlist (SQL 011). 동의 문구: work/biz/waitlist-consent.md
 import { supabaseHeaders } from './lib.js';
@@ -31,6 +32,7 @@ export async function handleWaitlist(body, env) {
   const blogId = naverBlogId(body.blog);
   if (blogId === null) return { status: 400, json: { error: '네이버 블로그 주소(blog.naver.com/…)를 넣어 주세요.', field: 'blog' } };
   if (body.consent !== true) return { status: 400, json: { error: '개인정보 수집·이용에 동의해 주셔야 신청할 수 있습니다.', field: 'consent' } };
+  if (body.overseas !== true) return { status: 400, json: { error: '국외 이전에 동의해 주셔야 신청할 수 있습니다.', field: 'overseas' } };
   if (body.age14 !== true) return { status: 400, json: { error: '만 14세 이상만 신청할 수 있습니다.', field: 'age14' } };
 
   const now = new Date().toISOString();
@@ -46,6 +48,7 @@ export async function handleWaitlist(body, env) {
     consent_version: CONSENT_VERSION,
     consented_at: now,
     age_confirmed: true,
+    overseas_consent: true,
     marketing_opt_in: marketing,
     marketing_consented_at: marketing ? now : null,
     source: String(body.source || '').replace(/[^\w.-]/g, '').slice(0, 40) || null
@@ -59,7 +62,7 @@ export async function handleWaitlist(body, env) {
   if (!res.ok) {
     const t = await res.text();
     if (/PGRST205|42P01/.test(t) || res.status === 404) throw new Error('신청을 받을 준비가 아직 안 됐습니다. 잠시 뒤 다시 시도해 주세요.');
-    console.warn('waitlist 저장 실패:', res.status, t.slice(0, 200));
+    console.warn('waitlist 저장 실패: HTTP', res.status);   // 응답 글은 남기지 않음 (이메일이 섞일 수 있어서)
     throw new Error('신청을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
   }
   const saved = await res.json().catch(() => []);
