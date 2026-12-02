@@ -3,18 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Insight Studio · dad_luckyhappy</title>
+  <title>Insight Studio</title>
+  <meta name="theme-color" content="#F6F4EF" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <script>
     // 첫 화면 깜빡임 방지: 저장된 테마를 렌더 전에 적용
-    try { if (localStorage.getItem('dad_studio_theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+    try { if (localStorage.getItem('dad_studio_theme') === 'dark') { document.documentElement.classList.add('dark'); document.querySelector('meta[name=theme-color]').content = '#22211E'; } } catch (e) {}
   </script>
   <style>
     /* ===== 디자인 토큰: A1 Paper (라이트) / Warm ink (다크) ===== */
     :root {
-      --bg:#EFECE5; --panel:#F6F4EF; --sunken:#E8E4DC; --line:#D9D4C9; --ink:#1F1E1B; --sub:#6B675E; --faint:#9A958A;
+      --bg:#EFECE5; --panel:#F6F4EF; --sunken:#E8E4DC; --line:#D9D4C9; --ink:#1F1E1B; --sub:#6B675E; --faint:#736E64;
       --accent:#3F4A3C; --accent-hover:#2F382D; --accent-ink:#F6F4EF; --accent-soft:#DCE0D4;
       --warn:#8A5A2B; --warn-soft:#EFE3D2; --bad:#9B3B2E; --bad-soft:#F1DDD7; --good:#3F6B3A; --good-soft:#DDE8D6;
       --radius:4px;
@@ -24,7 +25,7 @@
       color-scheme: light;
     }
     html.dark {
-      --bg:#1B1A18; --panel:#22211E; --sunken:#2A2925; --line:#3A3832; --ink:#ECE8DF; --sub:#B4AFA4; --faint:#7F7A70;
+      --bg:#1B1A18; --panel:#22211E; --sunken:#2A2925; --line:#3A3832; --ink:#ECE8DF; --sub:#B4AFA4; --faint:#969084;
       --accent:#B7C3A6; --accent-hover:#C8D3B8; --accent-ink:#1B1A18; --accent-soft:#343A2E;
       --warn:#D7A46E; --warn-soft:#3A2E22; --bad:#E08F80; --bad-soft:#3D2723; --good:#A9C99F; --good-soft:#283326;
       color-scheme: dark;
@@ -45,6 +46,7 @@
     ::-webkit-scrollbar-thumb { background:var(--line); border-radius:3px; }
     ::placeholder { color:var(--faint); }
     :focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+    button, a, select { touch-action:manipulation; }
 
     /* ===== 버튼 ===== */
     .btn { display:inline-flex; align-items:center; gap:6px; background:var(--accent); color:var(--accent-ink); padding:7px 14px; border-radius:var(--radius); font-size:13px; font-weight:600; white-space:nowrap; transition:background .15s; }
@@ -54,7 +56,7 @@
     .btn-xs { padding:3px 9px; font-size:12px; }
     .icon-btn { width:30px; height:30px; border:1px solid var(--line); border-radius:var(--radius); display:grid; place-items:center; color:var(--sub); font-size:13px; }
     .icon-btn:hover { background:var(--sunken); color:var(--ink); }
-    .icon-btn.on { color:var(--accent); border-color:var(--accent); }
+    .icon-btn.on, #work-key-btn.on { color:var(--accent); border-color:var(--accent); }
     .link { color:var(--sub); font-size:12px; }
     .link:hover { color:var(--ink); text-decoration:underline; }
 
@@ -112,6 +114,7 @@
     .tab:hover { color:var(--ink); }
     .tab.on { color:var(--ink); border-color:var(--ink); font-weight:600; }
     .news-item { display:grid; grid-template-columns:22px 1fr auto; gap:4px; padding:10px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+    .news-item:focus-visible { outline-offset:-2px; }
     .news-item .no { font-family:var(--mono); font-size:11px; color:var(--faint); padding-top:2px; }
     .news-item .t { font-size:13.5px; line-height:1.45; }
     .news-item .s { font-size:12px; color:var(--sub); margin-top:3px; }
@@ -130,8 +133,10 @@
     .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
     .title-in { width:100%; font-family:var(--serif); font-size:22px; font-weight:600; border:0; border-bottom:1px solid var(--line); padding:4px 0 10px; background:transparent; }
     .title-in:focus { outline:none; border-bottom-color:var(--accent); }
+    .title-in:focus-visible { box-shadow:0 1px 0 0 var(--accent); }
     .area { width:100%; background:var(--sunken); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; font-size:14.5px; line-height:1.8; resize:vertical; }
     .area:focus { outline:none; border-color:var(--accent); }
+    .area:focus-visible { box-shadow:0 0 0 1px var(--accent); }
     .area.body { background:var(--panel); padding:18px 22px; font-size:15px; line-height:1.9; min-height:340px; }
     .bar { display:flex; align-items:center; gap:12px; font-size:12px; color:var(--faint); flex-wrap:wrap; }
     .bar .btn { margin-left:auto; }
@@ -176,7 +181,7 @@
     .lib .im { border:1px solid var(--line); border-radius:var(--radius); background:var(--sunken); display:flex; flex-direction:column; overflow:hidden; }
     .lib .im:hover { border-color:var(--sub); }
     .lib .im.hid { opacity:.55; }
-    .lib .im .ph { aspect-ratio:4/3; background:#e9e3d6; display:flex; align-items:center; justify-content:center; overflow:hidden; border:0; padding:0; cursor:pointer; width:100%; }
+    .lib .im .ph { aspect-ratio:4/3; background:var(--sunken); display:flex; align-items:center; justify-content:center; overflow:hidden; border:0; padding:0; cursor:pointer; width:100%; }
     .lib .im img { width:100%; height:100%; object-fit:contain; }
     .lib .im .tx { padding:8px 10px; font-size:12.5px; line-height:1.5; display:flex; flex-direction:column; gap:4px; }
     .lib .im .ds { color:var(--ink); }
@@ -192,7 +197,7 @@
     .lib .im .acts button.star.on { color:var(--accent); border-color:var(--accent); font-weight:600; }
 
     /* 창(모달) 공통 */
-    .modal { position:fixed; inset:0; background:rgba(20,18,15,.45); display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; z-index:50; overflow:auto; }
+    .modal { position:fixed; inset:0; background:rgba(20,18,15,.45); display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; z-index:50; overflow:auto; overscroll-behavior:contain; }
     .modal.hidden { display:none; }
     .modal .box { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); width:min(1080px,100%); padding:20px 22px; display:flex; flex-direction:column; gap:12px; }
     .modal .box h4 { margin:0; font-family:var(--serif); font-size:17px; display:flex; justify-content:space-between; gap:12px; }
@@ -214,13 +219,14 @@
     .th-post { border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); padding:12px 14px; margin-top:10px; display:flex; flex-direction:column; gap:8px; }
     .th-post .tx { white-space:pre-wrap; font-size:14px; line-height:1.7; outline:none; }
     .th-post .tx:focus { background:var(--sunken); }
+    .th-post .tx:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     .th-post .ft { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--faint); }
     .th-post .ft .over { color:var(--bad); font-weight:600; }
     .th-mark { display:flex; gap:10px; align-items:center; justify-content:space-between; margin-top:12px; padding-top:10px; border-top:1px solid var(--line); font-size:12.5px; color:var(--sub); }
     .th-mark.hidden { display:none; }
     .th-src { font-size:13px; color:var(--ink); background:var(--sunken); border-radius:var(--radius); padding:6px 10px; }
     .tq-badge { margin-left:8px; font-family:var(--sans); font-size:11px; font-weight:600; color:var(--good); }
-    /* 스레드 순서 */
+    /* 지난 글 스레드 */
     .modal.tqm .box { width:min(760px,100%); }
     .tq-today { border:2px solid #e8c53a; background:#fff8d9; border-radius:var(--radius); padding:10px 14px; display:flex; gap:10px; align-items:center; justify-content:space-between; color:#2b2824; }
     .tq-today b { font-weight:700; }
@@ -320,6 +326,7 @@
     .search { display:flex; gap:6px; margin-top:8px; }
     .search input { flex:1; min-width:0; border:1px solid var(--line); background:var(--sunken); padding:7px 11px; border-radius:var(--radius); font-size:13px; }
     .search input:focus { outline:none; border-color:var(--accent); }
+    .search input:focus-visible { box-shadow:0 0 0 1px var(--accent); }
     .mem-list { flex:1; overflow-y:auto; padding:4px 20px 20px; }
     .mem { border-bottom:1px solid var(--line); padding:13px 0; }
     .mem .tt { font-size:13.5px; font-weight:600; line-height:1.45; }
@@ -341,7 +348,7 @@
     .empty { text-align:center; color:var(--faint); font-size:12.5px; padding:48px 0; }
 
     /* ===== 토스트 ===== */
-    #toast { position:fixed; right:24px; bottom:24px; background:var(--ink); color:var(--bg); font-size:13px; padding:10px 16px; border-radius:var(--radius); z-index:50; max-width:420px; }
+    #toast { position:fixed; right:24px; bottom:24px; background:var(--ink); color:var(--bg); font-size:13px; padding:10px 16px; border-radius:var(--radius); z-index:60; max-width:420px; cursor:pointer; }
 
     /* ===== 좁은 화면 (D12 휴대폰 화면): 아래 탭으로 칸 바꾸기 ===== */
     .mtabs { display:none; }
@@ -384,15 +391,28 @@
       .tq-row { flex-wrap:wrap; }
       .tq-row .t { flex-basis:100%; }
       #toast { left:12px; right:12px; max-width:none; }
+      /* 손가락으로 누르기 쉽게 (40px 안팎) */
+      .icon-btn { width:40px; height:40px; }
+      .btn-xs, .fmt .fb { min-height:38px; padding-left:12px; padding-right:12px; }
+      .tab { padding:10px 0; }
+      .cal-nav button { min-width:40px; min-height:36px; }
+      .cal .d { padding:8px 0; }
+      .draftbar { flex-wrap:wrap; }
+      .draftbar .select { flex-basis:100%; }
+      .right .search { flex-wrap:wrap; }
+      .right .search input { flex-basis:100%; }
+      .mem .acts { gap:16px; }
+      .mem .acts .link { padding:6px 0; }
+      .kb-t { display:none; }
     }
   </style>
 </head>
 <body class="no-review">
 
   <header>
-    <div class="logo">Insight Studio <span id="logo-blog">· dad_luckyhappy</span></div>
+    <div class="logo">Insight Studio <span id="logo-blog"></span></div>
     <div class="draftbar" id="draft-bar">
-      <select id="draft-select" onchange="onDraftSelect(this.value)" class="select" disabled>
+      <select id="draft-select" onchange="onDraftSelect(this.value)" class="select" disabled aria-label="초안 고르기">
         <option value="">작업 키를 설정하면 초안 목록이 보입니다</option>
       </select>
       <button onclick="newDraft()" class="btn-sec btn-xs">새 초안</button>
@@ -402,8 +422,8 @@
     <div class="hdr-right">
       <a id="link-studio-main" class="link hidden" href="?studio=main" title="운영자용: 이 브라우저를 내 환경으로 되돌립니다">내 화면으로 ↩</a>
       <button onclick="openFeedback()" id="btn-feedback" class="hidden" title="불편한 점이나 바라는 점을 남깁니다">💬 건의하기</button>
-      <button onclick="setWorkKey()" id="work-key-btn" class="icon-btn" title="작업 키 — 초안을 서버(DB)에 저장하려면 필요합니다">⚿</button>
-      <button onclick="toggleTheme()" id="theme-toggle-btn" class="icon-btn" title="라이트/다크 전환">◐</button>
+      <button onclick="setWorkKey()" id="work-key-btn" class="btn-sec btn-xs" aria-label="작업 키" title="작업 키 — 초안을 서버에 저장하려면 필요합니다"><span aria-hidden="true">⚿</span><span class="kb-t"> 작업 키</span></button>
+      <button onclick="toggleTheme()" id="theme-toggle-btn" class="icon-btn" aria-label="밝게·어둡게 바꾸기" title="라이트/다크 전환">◐</button>
     </div>
   </header>
 
@@ -413,7 +433,7 @@
       <div>
         <div class="cal-head">
           <span class="h2" id="cal-title">-</span>
-          <span class="cal-nav"><button onclick="moveCalMonth(-1)" title="이전 달">‹</button><button onclick="moveCalMonth(1)" title="다음 달">›</button></span>
+          <span class="cal-nav"><button onclick="moveCalMonth(-1)" title="이전 달" aria-label="이전 달">‹</button><button onclick="moveCalMonth(1)" title="다음 달" aria-label="다음 달">›</button></span>
         </div>
         <div class="cal" id="calendar"></div>
       </div>
@@ -421,13 +441,13 @@
       <div>
         <div class="label" id="news-date-label">뉴스</div>
         <div class="tabs">
-          <button onclick="switchSector('stock')" id="tab-stock" class="tab on">증시</button>
-          <button onclick="switchSector('crypto')" id="tab-crypto" class="tab">가상자산</button>
-          <button onclick="switchSector('realestate')" id="tab-realestate" class="tab">부동산</button>
-          <button onclick="switchSector('ai')" id="tab-ai" class="tab">AI</button>
+          <button onclick="switchSector('stock')" id="tab-stock" class="tab on" aria-pressed="true">증시</button>
+          <button onclick="switchSector('crypto')" id="tab-crypto" class="tab" aria-pressed="false">가상자산</button>
+          <button onclick="switchSector('realestate')" id="tab-realestate" class="tab" aria-pressed="false">부동산</button>
+          <button onclick="switchSector('ai')" id="tab-ai" class="tab" aria-pressed="false">AI</button>
         </div>
         <div id="news-themes" class="themes hidden"></div>
-        <div id="news-list-container"></div>
+        <div id="news-list-container"><div class="empty">오늘 뉴스를 불러오는 중…</div></div>
       </div>
     </section>
 
@@ -445,9 +465,9 @@
 
       <div id="attached-news" class="attached hidden"></div>
 
-      <input id="draft-title" type="text" class="title-in" placeholder="제목 또는 핵심 주제" oninput="handleDraftInput()" />
+      <input id="draft-title" type="text" class="title-in" aria-label="글 제목" placeholder="제목 또는 핵심 주제" oninput="handleDraftInput()" />
 
-      <textarea id="draft-memo" rows="5" class="area" oninput="handleDraftInput()"
+      <textarea id="draft-memo" rows="5" class="area" aria-label="메모" oninput="handleDraftInput()"
         placeholder="뉴스를 보고 떠오른 생각을 편하게 적어 주세요. 글의 내용은 이 메모에서만 나옵니다.&#10;꼭 넣을 해시태그가 있으면 #금리 #재개발 처럼 함께 적어 주세요."></textarea>
 
       <div class="bar">
@@ -473,7 +493,7 @@
         <button class="fb" id="btn-preview" onclick="togglePreview()">미리보기</button>
       </div>
 
-      <textarea id="refined-output" rows="14" class="area body" oninput="handleBodyInput()" onkeydown="handleBodyKeys(event)"
+      <textarea id="refined-output" rows="14" class="area body" aria-label="본문" oninput="handleBodyInput()" onkeydown="handleBodyKeys(event)"
         placeholder="[내 문체로 초안 만들기]를 누르면 메모를 내 블로그 문체로 정리한 글이 여기에 나옵니다. 메모에 없는 내용은 [✍️ 보충 필요]로 표시되니 직접 채워 주세요.&#10;&#10;서식: ==형광펜==  **굵게**  ## 소제목  --- 구분선  관련글 : [제목](주소)"></textarea>
       <div id="body-preview" class="area body nv hidden"></div>
       <div id="img-slots" class="slots hidden"></div>
@@ -481,7 +501,7 @@
       <div class="actions">
         <button id="btn-review" onclick="runReview()" class="btn-sec">첨삭 받기</button>
         <span id="review-summary" class="sp">논리·구조, 내 문체, 가독성을 봅니다.</span>
-        <a class="link" id="link-postwrite" href="https://blog.naver.com/dad_luckyhappy/postwrite" target="_blank" rel="noopener noreferrer" title="네이버 블로그 글쓰기 창 열기">글쓰기 ↗</a>
+        <a class="link" id="link-postwrite" href="https://blog.naver.com/" target="_blank" rel="noopener noreferrer" title="네이버 블로그 글쓰기 창 열기">네이버 글쓰기 ↗</a>
         <button onclick="copyForNaver()" class="btn" title="형광펜·굵게·소제목·구분선·링크를 서식째 복사합니다">네이버용 복사</button>
         <button onclick="openThreads()" class="btn-sec" title="블로그 발행 후, 스레드에 올릴 짧은 글을 만듭니다">스레드용 만들기</button>
       </div>
@@ -493,44 +513,44 @@
       <div class="head">
         <div class="label">내 글 기억</div>
         <div class="search">
-          <input id="archive-search" type="text" placeholder="예전에 쓴 글 찾기 (예: 금리, 재개발)" oninput="renderMemory()" />
-          <button onclick="triggerSearchAll()" class="btn-sec btn-xs">전체</button>
+          <input id="archive-search" type="text" aria-label="내 글 검색" placeholder="예전에 쓴 글 찾기 (예: 금리, 재개발)" oninput="renderMemory()" />
+          <button onclick="triggerSearchAll()" id="btn-show-all" class="btn-sec btn-xs" aria-pressed="false">전체 보기</button>
           <button onclick="openThreadsQueue()" class="btn-sec btn-xs" title="지난 글 목록에서 골라 스레드용으로 만들고, 올린 글을 표시">지난 글 스레드</button>
           <button onclick="openThreadsStats()" class="btn-sec btn-xs" title="스레드 조회·좋아요·링크 클릭을 매일 자동으로 모은 숫자">스레드 성과</button>
         </div>
         <div class="mem-mode" id="mem-mode"></div>
       </div>
-      <div id="archive-list-container" class="mem-list"></div>
+      <div id="archive-list-container" class="mem-list"><div class="empty">내 글을 불러오는 중…</div></div>
       <div id="post-reader" class="reader hidden"></div>
     </section>
   </main>
 
   <nav class="mtabs" aria-label="화면 바꾸기">
     <button class="only-phone" data-pane="news" onclick="setPane('news')">뉴스</button>
-    <button data-pane="write" class="on" onclick="setPane('write')">쓰기</button>
+    <button data-pane="write" class="on" aria-current="page" onclick="setPane('write')">쓰기</button>
     <button data-pane="memory" onclick="setPane(document.body.dataset.pane === 'memory' ? 'write' : 'memory')">내 글 기억</button>
   </nav>
 
-  <div id="toast" class="hidden"></div>
+  <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
-  <div id="lib-modal" class="modal lib hidden" onclick="if (event.target === this) closeLibrary()">
+  <div id="lib-modal" class="modal lib hidden" role="dialog" aria-modal="true" aria-labelledby="lib-title" onclick="if (event.target === this) closeLibrary()">
     <div class="box">
-      <h4><span>짤 모음 · 예전 글에 썼던 짤</span><button class="link" onclick="closeLibrary()">닫기 ✕</button></h4>
+      <h4><span id="lib-title">짤 모음 · 예전 글에 썼던 짤</span><button class="link" onclick="closeLibrary()">닫기 ✕</button></h4>
       <div class="search">
-        <input id="lib-q" placeholder="설명으로 찾기 (예: 끝났다, 좌절, 고민) — 비워 두면 전체" oninput="renderMemes()">
+        <input id="lib-q" aria-label="짤 검색" placeholder="설명으로 찾기 (예: 끝났다, 좌절, 고민) — 비워 두면 전체" oninput="renderMemes()">
       </div>
       <div class="status" id="lib-status"></div>
       <div id="lib-grid"></div>
     </div>
   </div>
 
-  <div id="th-modal" class="modal thm hidden" onclick="if (event.target === this) closeThreads()">
+  <div id="th-modal" class="modal thm hidden" role="dialog" aria-modal="true" aria-labelledby="th-title" onclick="if (event.target === this) closeThreads()">
     <div class="box">
-      <h4><span>스레드용 만들기</span><button class="link" onclick="closeThreads()">닫기 ✕</button></h4>
+      <h4><span id="th-title">스레드용 만들기</span><button class="link" onclick="closeThreads()">닫기 ✕</button></h4>
       <div class="status">형식·길이·말투를 고른 뒤 [만들기]를 누르면 만듭니다. 원문에 있는 숫자·대사·사실만 씁니다.</div>
       <div class="th-src" id="th-src"></div>
       <div class="th-row">
-        <input id="th-url" placeholder="발행한 블로그 글 주소 (https://blog.naver.com/...)" oninput="this.classList.remove('bad'); refreshThMark()">
+        <input id="th-url" aria-label="블로그 글 주소" placeholder="발행한 블로그 글 주소 (https://blog.naver.com/...)" oninput="this.classList.remove('bad'); refreshThMark()">
       </div>
       <!-- 고른 뒤 [만들기]를 눌러야만 AI를 부름 (창을 열 때·고를 때는 부르지 않음) -->
       <div class="th-opts">
@@ -545,53 +565,53 @@
       <div class="status" id="th-status"></div>
       <div id="th-posts"></div>
       <div class="th-mark hidden" id="th-mark">
-        <span id="th-mark-text">스레드에 다 올리셨으면 표시해 두세요. "스레드 순서"와 내 글 기억에 ✓로 보입니다.</span>
+        <span id="th-mark-text">스레드에 다 올리셨으면 표시해 두세요. "지난 글 스레드"와 내 글 기억에 ✓로 보입니다.</span>
         <button class="btn btn-xs" id="btn-th-mark" onclick="markThreadsPosted()">스레드에 올렸어요 ✓</button>
       </div>
     </div>
   </div>
 
-  <div id="tq-modal" class="modal tqm hidden" onclick="if (event.target === this) closeThreadsQueue()">
+  <div id="tq-modal" class="modal tqm hidden" role="dialog" aria-modal="true" aria-labelledby="tq-title" onclick="if (event.target === this) closeThreadsQueue()">
     <div class="box">
-      <h4><span>지난 글 스레드 · 골라서 올리기</span><button class="link" onclick="closeThreadsQueue()">닫기 ✕</button></h4>
+      <h4><span id="tq-title">지난 글 스레드 · 골라서 올리기</span><button class="link" onclick="closeThreadsQueue()">닫기 ✕</button></h4>
       <div class="status" id="tq-status"></div>
       <div id="tq-today"></div>
       <div id="tq-list"></div>
     </div>
   </div>
 
-  <div id="ts-modal" class="modal tsm hidden" onclick="if (event.target === this) closeThreadsStats()">
+  <div id="ts-modal" class="modal tsm hidden" role="dialog" aria-modal="true" aria-labelledby="ts-title" onclick="if (event.target === this) closeThreadsStats()">
     <div class="box">
-      <h4><span>스레드 성과 · 매일 아침 자동으로 모은 숫자</span><button class="link" onclick="closeThreadsStats()">닫기 ✕</button></h4>
+      <h4><span id="ts-title">스레드 성과 · 매일 아침 자동으로 모은 숫자</span><button class="link" onclick="closeThreadsStats()">닫기 ✕</button></h4>
       <div class="status" id="ts-status"></div>
       <div id="ts-body"></div>
     </div>
   </div>
 
-  <div id="pc-modal" class="modal pcm hidden" onclick="if (event.target === this) closePrecheck()">
+  <div id="pc-modal" class="modal pcm hidden" role="dialog" aria-modal="true" aria-labelledby="pc-title" onclick="if (event.target === this) closePrecheck()">
     <div class="box">
-      <h4><span>복사하기 전에 잠깐</span><button class="link" onclick="closePrecheck()">닫기 ✕</button></h4>
+      <h4><span id="pc-title">복사하기 전에 잠깐</span><button class="link" onclick="closePrecheck()">닫기 ✕</button></h4>
       <div class="pc-list" id="pc-list"></div>
       <div class="pc-acts"><button class="btn-sec" onclick="precheckFix()">고치러 가기</button><button class="btn" id="btn-pc-copy" onclick="closePrecheck(); doCopyForNaver()">그래도 복사</button></div>
     </div>
   </div>
 
-  <div id="fb-modal" class="modal fbm hidden" onclick="if (event.target === this) closeFeedback()">
+  <div id="fb-modal" class="modal fbm hidden" role="dialog" aria-modal="true" aria-labelledby="fb-title" onclick="if (event.target === this) closeFeedback()">
     <div class="box">
-      <h4><span>건의하기</span><button class="link" onclick="closeFeedback()">닫기 ✕</button></h4>
-      <textarea id="fb-text" rows="5" placeholder="불편했던 점, 이상하게 동작한 점, 있었으면 하는 기능을 편하게 적어 주세요.&#10;어느 화면에서 무엇을 눌렀는지 함께 적어 주시면 더 빨리 고칠 수 있습니다."></textarea>
+      <h4><span id="fb-title">건의하기</span><button class="link" onclick="closeFeedback()">닫기 ✕</button></h4>
+      <textarea id="fb-text" rows="5" aria-label="건의 내용" placeholder="불편했던 점, 이상하게 동작한 점, 있었으면 하는 기능을 편하게 적어 주세요.&#10;어느 화면에서 무엇을 눌렀는지 함께 적어 주시면 더 빨리 고칠 수 있습니다."></textarea>
       <div class="row">
         <span class="status" id="fb-ctx"></span>
-        <button class="btn btn-xs" onclick="sendFeedback()">보내기</button>
+        <button class="btn btn-xs" id="btn-fb-send" onclick="sendFeedback()">보내기</button>
       </div>
       <div class="status" id="fb-status"></div>
       <div id="fb-list"></div>
     </div>
   </div>
 
-  <div id="draft-modal" class="modal dm hidden" onclick="if (event.target === this) closeDraftManager()">
+  <div id="draft-modal" class="modal dm hidden" role="dialog" aria-modal="true" aria-labelledby="dm-title" onclick="if (event.target === this) closeDraftManager()">
     <div class="box">
-      <h4><span>초안 정리</span><button class="link" onclick="closeDraftManager()">닫기 ✕</button></h4>
+      <h4><span id="dm-title">초안 정리</span><button class="link" onclick="closeDraftManager()">닫기 ✕</button></h4>
       <div class="status">삭제한 초안은 목록에서 사라집니다. 서버에는 기록이 남아 있어 실수로 지워도 되살릴 수 있습니다.</div>
       <div id="dm-list"></div>
     </div>
@@ -631,10 +651,69 @@
     let saveTimer = null;
     let toastTimer = null;
 
+    // 하나가 실패해도 나머지는 돌도록 각각 따로 실행
     window.addEventListener('DOMContentLoaded', () => {
-      fetchInitDataFromWorker();
-      loadFromLocalStorage();
-      initDraftStore();
+      [fetchInitDataFromWorker, loadFromLocalStorage, initDraftStore].forEach(fn => {
+        try { const r = fn(); if (r && r.catch) r.catch(e => console.warn(`${fn.name} 실패:`, e)); }
+        catch (e) { console.warn(`${fn.name} 실패:`, e); }
+      });
+    });
+
+    // ---------- 오류 문구: 원문(HTTP 500, Failed to fetch) 대신 무엇을 하면 되는지 ----------
+    function httpError(status, data) {
+      const e = new Error((data && data.error) || `HTTP ${status}`);
+      e.status = status;
+      return e;
+    }
+    function friendlyError(e, status) {
+      const st = status || (e && e.status) || 0;
+      const msg = typeof e === 'string' ? e : String((e && e.message) || '');
+      if (e && e.name === 'AbortError') return '응답이 오지 않아 멈췄습니다. 잠시 뒤 다시 눌러 주세요.';
+      if (!st && ((e && e.name === 'TypeError') || /Failed to fetch|NetworkError|Load failed|network/i.test(msg))) return '인터넷 연결을 확인하고 다시 눌러 주세요.';
+      if (st === 429) return '요청이 몰렸습니다. 1분 뒤 다시 눌러 주세요.';
+      if (st >= 500) return '서버가 잠시 응답하지 않습니다. 잠시 뒤 다시 눌러 주세요.';
+      if (!msg || /^HTTP( 에러)? \d+$/.test(msg)) return '알 수 없는 문제가 생겼습니다. 잠시 뒤 다시 눌러 주세요.';
+      return msg;
+    }
+
+    // ---------- 창(모달) 공통: 열면 창 안으로 포커스, 닫으면 누른 버튼으로 되돌림, Esc는 맨 위 창 하나만 ----------
+    const MODAL_ORDER = [];            // 열린 순서 (마지막이 맨 위)
+    const MODAL_RETURN = new Map();    // 창 id → 닫은 뒤 돌아갈 요소
+    function openModal(id, focusSel) {
+      const m = document.getElementById(id);
+      const wasHidden = m.classList.contains('hidden');
+      if (wasHidden) {
+        const a = document.activeElement;
+        if (a && a !== document.body && !m.contains(a)) MODAL_RETURN.set(id, a);
+      }
+      m.classList.remove('hidden');
+      const i = MODAL_ORDER.indexOf(id); if (i >= 0) MODAL_ORDER.splice(i, 1);
+      MODAL_ORDER.push(id);
+      const f = (focusSel && m.querySelector(focusSel))
+        || m.querySelector('input:not([type=checkbox]):not([readonly]), textarea')
+        || m.querySelector('.box button:not([disabled])');
+      if (f) f.focus({ preventScroll: true });
+    }
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      const i = MODAL_ORDER.indexOf(id); if (i >= 0) MODAL_ORDER.splice(i, 1);
+      if (m.classList.contains('hidden')) return;
+      m.classList.add('hidden');
+      const r = MODAL_RETURN.get(id); MODAL_RETURN.delete(id);
+      if (r && document.contains(r) && r.offsetParent !== null) r.focus({ preventScroll: true });
+    }
+    const MODAL_CLOSE = {
+      'lib-modal': () => closeLibrary(), 'th-modal': () => closeThreads(), 'tq-modal': () => closeThreadsQueue(),
+      'ts-modal': () => closeThreadsStats(), 'pc-modal': () => closePrecheck(), 'fb-modal': () => closeFeedback(),
+      'draft-modal': () => closeDraftManager()
+    };
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const open = MODAL_ORDER.filter(id => !document.getElementById(id).classList.contains('hidden'));
+      const top = open[open.length - 1];
+      if (!top) return;
+      e.preventDefault();
+      MODAL_CLOSE[top]();
     });
 
     // ---------- 문자열 안전 처리 헬퍼 ----------
@@ -682,6 +761,8 @@
 
     function toggleTheme() {
       const dark = document.documentElement.classList.toggle('dark');
+      const meta = document.querySelector('meta[name=theme-color]');
+      if (meta) meta.content = dark ? '#22211E' : '#F6F4EF';
       try { localStorage.setItem('dad_studio_theme', dark ? 'dark' : 'light'); } catch (e) {}
     }
 
@@ -713,7 +794,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ type: 'get_init_data' })
         });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) throw httpError(response.status);
         const data = await response.json();
         applyProfile(data.profile);
         loadThreadsQueue();
@@ -724,8 +805,8 @@
           parseAndSetNewsData(data.news, data.briefing, data.items);
           NEWS_THEMES = data.themes || null;
           stampNewsDate(currentNewsDate);
-          switchSector(currentSector);
         }
+        switchSector(currentSector);
         if (currentNewsDate) calMonth = currentNewsDate.slice(0, 7);
         updateNewsDateLabel();
         renderCalendar();
@@ -745,10 +826,15 @@
           }));
           renderMemory();
           loadAllDigests();
+        } else {
+          document.getElementById('archive-list-container').innerHTML = '<div class="empty">아직 가져온 내 글이 없습니다.</div>';
         }
       } catch (err) {
         console.warn('초기 데이터 로딩 에러:', err);
-        showToast(`⚠️ 데이터 동기화 실패: ${err.message}`);
+        const fail = '<div class="empty">불러오지 못했습니다.<br><button class="link" onclick="location.reload()">다시 불러오기</button></div>';
+        if (!SECTOR_KEYS.some(k => (NEWS_DATA[k] || []).length)) document.getElementById('news-list-container').innerHTML = fail;
+        if (!ARCHIVES_CACHE.length) document.getElementById('archive-list-container').innerHTML = fail;
+        showToast(`⚠️ 뉴스와 내 글을 불러오지 못했습니다. ${friendlyError(err)}`);
       }
     }
 
@@ -888,7 +974,7 @@
       currentSector = sector;
       SECTOR_KEYS.forEach(s => {
         const btn = document.getElementById(`tab-${s}`);
-        if (btn) btn.className = s === sector ? 'tab on' : 'tab';
+        if (btn) { btn.className = s === sector ? 'tab on' : 'tab'; btn.setAttribute('aria-pressed', String(s === sector)); }
       });
 
       renderNewsThemes(sector);
@@ -898,7 +984,9 @@
 
       const list = NEWS_DATA[sector] || [];
       if (list.length === 0) {
-        container.innerHTML = `<div class="empty">이 섹터의 뉴스가 없습니다.</div>`;
+        container.innerHTML = SECTOR_KEYS.some(k => (NEWS_DATA[k] || []).length)
+          ? '<div class="empty">이 섹터의 뉴스가 없습니다.</div>'
+          : '<div class="empty">이 날짜에는 뉴스가 없습니다.<br>달력에서 점이 있는 날을 눌러 보세요.</div>';
         return;
       }
 
@@ -907,6 +995,9 @@
         const isOn = previewNewsItem && previewNewsItem.id === item.id;
         row.className = `news-item${isOn ? ' on' : ''}`;
         row.onclick = () => previewNews(item);
+        row.tabIndex = 0;
+        row.setAttribute('role', 'button');
+        row.onkeydown = (e) => { if (e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); previewNews(item); } };
         row.innerHTML = `
           <span class="no">${String(i + 1).padStart(2, '0')}</span>
           <div>
@@ -929,7 +1020,10 @@
     const isPhone = () => matchMedia('(max-width: 760px)').matches;
     function setPane(p) {
       document.body.dataset.pane = p;
-      document.querySelectorAll('.mtabs button').forEach(b => b.classList.toggle('on', b.dataset.pane === p));
+      document.querySelectorAll('.mtabs button').forEach(b => {
+        b.classList.toggle('on', b.dataset.pane === p);
+        if (b.dataset.pane === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      });
       if (isPhone()) window.scrollTo(0, 0);
     }
     // 네이버 뉴스에서 같은 기사 찾기 (저장된 '원문'은 구글 뉴스를 거쳐 가는 주소라 바로 열리지 않을 때가 많음)
@@ -1086,7 +1180,7 @@
         currentNewsDate = prev;
         renderCalendar();
         switchSector(currentSector);
-        showToast(`⚠️ 뉴스를 불러오지 못했습니다: ${e.message}`);
+        showToast(`⚠️ 뉴스를 불러오지 못했습니다. ${friendlyError(e)}`);
       }
     }
 
@@ -1171,6 +1265,9 @@
       const container = document.getElementById('archive-list-container');
       const query = document.getElementById('archive-search').value.trim().toLowerCase();
       if (query) memShowAll = false;
+      const allBtn = document.getElementById('btn-show-all');
+      allBtn.textContent = memShowAll ? '관련 글로' : '전체 보기';
+      allBtn.setAttribute('aria-pressed', String(memShowAll));
 
       if (query || memShowAll) {
         const list = memShowAll && !query ? ARCHIVES_CACHE : ARCHIVES_CACHE.filter(item => {
@@ -1275,12 +1372,32 @@
       document.getElementById('char-count').textContent = `${memo.length.toLocaleString()}자`;
       document.getElementById('word-count').textContent = `${words.toLocaleString()}단어`;
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(() => {
-        localStorage.setItem(SK('dad_studio_draft'), JSON.stringify({ title, memo }));
-      }, 400);
+      saveTimer = setTimeout(saveLocalDraft, 400);
       scheduleDbSave();
       scheduleDraftRelated();
     }
+
+    // 이 브라우저 저장: 사파리 개인 정보 보호 모드·저장 공간 가득 참이면 예외가 나므로 잡아서 알림
+    let localSaveWarned = false;
+    function localSaveFailed(e) {
+      console.warn('이 브라우저 저장 실패:', e);
+      setDbStatus('이 브라우저에 저장 못 함', 'warn');
+      if (!localSaveWarned) { localSaveWarned = true; showToast('⚠️ 이 브라우저에 글을 저장하지 못했습니다. 개인 정보 보호(시크릿) 모드이거나 저장 공간이 가득 찼을 수 있습니다.'); }
+    }
+    function saveLocalDraft() {
+      clearTimeout(saveTimer);
+      try {
+        localStorage.setItem(SK('dad_studio_draft'), JSON.stringify({
+          title: document.getElementById('draft-title').value, memo: document.getElementById('draft-memo').value }));
+      } catch (e) { localSaveFailed(e); }
+    }
+    function saveLocalBody() {
+      clearTimeout(bodySaveTimer);
+      try { localStorage.setItem(SK('dad_studio_body'), document.getElementById('refined-output').value); }
+      catch (e) { localSaveFailed(e); }
+    }
+    // 탭을 닫거나 다른 앱으로 넘어갈 때: 400ms 기다리지 않고 바로 저장
+    function flushLocalNow() { saveLocalDraft(); saveLocalBody(); }
 
     // 예전 태그 입력칸에 있던 값은 메모 끝으로 옮긴다 (Worker가 메모 속 #태그를 필수 해시태그로 사용)
     function mergeTagsIntoMemo(memo, tags) {
@@ -1292,7 +1409,11 @@
     }
 
     function loadFromLocalStorage() {
-      const saved = localStorage.getItem(SK('dad_studio_draft'));
+      let saved = null, savedBody = null;
+      try {
+        saved = localStorage.getItem(SK('dad_studio_draft'));
+        savedBody = localStorage.getItem(SK('dad_studio_body'));
+      } catch (e) { console.warn('이 브라우저 저장 읽기 실패:', e); }
       if (saved) {
         try {
           const { title, memo, tags } = JSON.parse(saved);
@@ -1301,7 +1422,6 @@
           handleDraftInput();
         } catch (e) {}
       }
-      const savedBody = localStorage.getItem(SK('dad_studio_body'));
       if (savedBody) {
         document.getElementById('refined-output').value = savedBody;
         updateBodyCount();
@@ -1444,12 +1564,12 @@
       ['분노', '화남', '짜증', '억울'], ['허탈', '실망', '좌절', '우울', '슬픔', '절망'], ['감동', '뭉클', '눈물', '고마움', '감사']
     ];
     async function openLibrary(q) {
-      document.getElementById('lib-modal').classList.remove('hidden');
       document.getElementById('lib-q').value = String(q || '').replace(/짤$/, '').trim();
+      openModal('lib-modal', '#lib-q');
       if (!memesLoaded) await loadMemes();
       renderMemes();
     }
-    function closeLibrary() { document.getElementById('lib-modal').classList.add('hidden'); }
+    function closeLibrary() { closeModal('lib-modal'); }
     async function loadMemes() {
       const status = document.getElementById('lib-status');
       status.textContent = '짤을 불러오는 중…';
@@ -1461,7 +1581,7 @@
         marksReady = !!data.marks_ready;
         memesLoaded = true;
       } catch (e) {
-        status.textContent = `⚠️ 불러오지 못했습니다: ${e.message}`;
+        status.textContent = `⚠️ 짤을 불러오지 못했습니다. ${friendlyError(e)}`;
       }
     }
     function memeMatches(m, q) {
@@ -1487,7 +1607,7 @@
     function memeCard(m) {
       const i = MEMES.indexOf(m);
       return `<div class="im${m.hidden ? ' hid' : ''}">
-        <button class="ph" onclick="copyMeme(${i}, this)" onpointerenter="prefetchMeme(${i})" ontouchstart="prefetchMeme(${i})" onfocus="prefetchMeme(${i})" title="눌러서 복사"><img src="${escapeHtml(safeUrl(m.url + '?type=w386'))}" referrerpolicy="no-referrer" loading="lazy" alt=""></button>
+        <button class="ph" onclick="copyMeme(${i}, this)" onpointerenter="prefetchMeme(${i})" ontouchstart="prefetchMeme(${i})" onfocus="prefetchMeme(${i})" title="눌러서 복사" aria-label="짤 복사: ${escapeHtml(m.description || m.caption || '')}"><img src="${escapeHtml(safeUrl(m.url + '?type=w386'))}" referrerpolicy="no-referrer" loading="lazy" alt=""></button>
         <div class="tx">
           <span class="ds">${escapeHtml(m.description || m.caption || '')}</span>
           <span class="pt"><span class="use${m.copy_count ? '' : ' new'}">${escapeHtml(memeUseText(m))}</span> · ${escapeHtml(decodeEntities(m.post_title || ''))}${m.published ? ' · ' + escapeHtml(m.published.replace(/-/g, '.')) : ''}</span>
@@ -1625,7 +1745,6 @@
         return false;
       }
     }
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLibrary(); });
 
     // 오른쪽 "내 글 기억" 카드 → 본문 커서 아래에 연결 글 줄
     function insertPostLink(id) {
@@ -1661,9 +1780,7 @@
       // 본문이 바뀌면 첨삭 카드의 "위치를 찾을 수 없음" 상태를 갱신
       if (reviewState) { clearTimeout(window.__reviewRerender); window.__reviewRerender = setTimeout(renderReview, 300); }
       clearTimeout(bodySaveTimer);
-      bodySaveTimer = setTimeout(() => {
-        localStorage.setItem(SK('dad_studio_body'), document.getElementById('refined-output').value);
-      }, 400);
+      bodySaveTimer = setTimeout(saveLocalBody, 400);
       scheduleDbSave();
       scheduleDraftRelated();
     }
@@ -1706,15 +1823,21 @@
         return;
       }
 
-      // 2. 로딩 상태 표시
+      // 2. 로딩 상태 표시 (생성 중에는 본문을 고치지 못하게: 결과가 확인 없이 덮어쓰므로)
+      const btnLabel = btn.textContent;
       btn.disabled = true;
-      btn.style.opacity = '0.7';
-      if (engineBadge) engineBadge.textContent = '생성 중...';
-      showToast('✨ 내 초안을 블로그 글로 정리하는 중입니다... (20~40초)');
+      btn.textContent = '초안 만드는 중…';
+      btn.setAttribute('aria-busy', 'true');
+      output.readOnly = true;
+      if (engineBadge) engineBadge.textContent = '생성 중…';
+      showToast('✨ 내 초안을 블로그 글로 정리하는 중입니다… (20~40초)');
+      const ac = new AbortController();
+      const abortTimer = setTimeout(() => ac.abort(), 90000);
 
       try {
         const response = await fetch(WORKER_URL, {
           method: 'POST',
+          signal: ac.signal,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             type: 'web_draft',
@@ -1725,8 +1848,8 @@
         });
 
         const data = await response.json().catch(() => ({}));
-        if (response.status === 429) throw new Error(data.error || '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.');
-        if (!response.ok) throw new Error(data.error || `HTTP 에러 ${response.status}`);
+        if (!response.ok) throw httpError(response.status, data);
+        output.readOnly = false;
 
         if (data.draft) {
           output.value = data.draft.trim();
@@ -1743,15 +1866,20 @@
           showToast('✅ 블로그 글 정리가 완료되었습니다. 보충 필요한 곳을 채워 주세요.');
         } else {
           if (engineBadge) engineBadge.textContent = '응답 없음';
-          showToast('⚠️ AI 응답 텍스트가 비어있습니다.');
+          showToast('⚠️ AI가 빈 글을 돌려줬습니다. 메모를 한두 줄 더 적고 다시 눌러 주세요.');
         }
       } catch (err) {
         console.error('Refine Error:', err);
-        showToast(`⚠️ 생성 실패: ${err.message}`);
+        showToast(err.name === 'AbortError'
+          ? '⚠️ 90초 안에 답이 없어 멈췄습니다. 메모는 그대로 있으니 다시 눌러 주세요.'
+          : `⚠️ 초안을 만들지 못했습니다. ${friendlyError(err)}`);
         if (engineBadge) engineBadge.textContent = '오류 발생';
       } finally {
+        clearTimeout(abortTimer);
+        output.readOnly = false;
         btn.disabled = false;
-        btn.style.opacity = '1';
+        btn.textContent = btnLabel;
+        btn.removeAttribute('aria-busy');
       }
     }
 
@@ -1767,7 +1895,7 @@
       return items;
     }
     let precheckAt = -1;
-    function closePrecheck() { document.getElementById('pc-modal').classList.add('hidden'); }
+    function closePrecheck() { closeModal('pc-modal'); }
     function precheckFix() {
       closePrecheck();
       const el = document.getElementById('refined-output');
@@ -1789,8 +1917,7 @@
         precheckAt = Math.min(...items.map(i => i.at));
         document.getElementById('pc-list').innerHTML = items.map(i => `<div class="pc-item${i.warn ? ' warn' : ''}"><span>${i.text}</span></div>`).join('') +
           '<div class="muted" style="font-size:12.5px">숫자는 지어내지 않습니다. 아는 값(어림값도 좋아요)으로 채우거나, 문장을 고쳐 빈칸을 지워 주세요.</div>';
-        document.getElementById('pc-modal').classList.remove('hidden');
-        document.getElementById('btn-pc-copy').focus();
+        openModal('pc-modal', '#btn-pc-copy');
         return;
       }
       return doCopyForNaver();
@@ -1834,7 +1961,7 @@
       const btn = document.getElementById('btn-review');
       btn.disabled = true;
       btn.style.opacity = '0.7';
-      btn.textContent = '첨삭 중...';
+      btn.textContent = '첨삭 중…';
       // 지난 첨삭에서 이미 수락·무시한 지적은 다시 달지 않도록 함께 보냄
       const previous = reviewState
         ? reviewState.comments.filter(c => reviewState.decisions[c.id]).map(c => ({
@@ -1996,6 +2123,7 @@
     let dbSaveTimer = null;
     let dbSaving = null;          // 진행 중인 저장 Promise
     let dbDirty = false;
+    let dbSaveFailed = false;     // 서버 저장 실패 중 (알림은 처음 한 번만)
     let draftList = [];
 
     function getWorkKey() {
@@ -2024,9 +2152,9 @@
     function setWorkKey() {
       const current = getWorkKey();
       const input = prompt(
-        '작업 키를 입력하세요.\n' +
-        '· Cloudflare Worker의 WORK_KEY Secret과 같은 값이어야 합니다.\n' +
-        '· 이 브라우저에만 저장됩니다. 비우고 확인하면 DB 저장을 끕니다.',
+        '운영자에게 받은 작업 키를 넣어 주세요.\n' +
+        '· 이 브라우저에만 저장됩니다.\n' +
+        '· 비우고 확인하면 서버 저장을 끕니다.',
         current ? '(변경하지 않으려면 취소)' : '');
       if (input === null || input === '(변경하지 않으려면 취소)') return;
       try {
@@ -2048,7 +2176,7 @@
         select.innerHTML = '<option value="">작업 키를 설정하면 초안 목록이 보입니다</option>';
         document.getElementById('btn-archive').disabled = true;
         keyBtn.classList.remove('on');
-        keyBtn.title = '작업 키 — 설정하면 초안을 서버(DB)에 저장해 다른 기기에서도 이어 쓸 수 있습니다';
+        keyBtn.title = '작업 키 — 넣으면 초안을 서버에 저장해 다른 기기에서도 이어 쓸 수 있습니다';
         setDbStatus('이 브라우저에 저장');
         return;
       }
@@ -2072,7 +2200,7 @@
           reviewState = { ...last.result, review_id: last.id, decisions: last.decisions || {} };
           renderReview();
         }
-        setDbStatus('DB 연결됨', 'ok');
+        setDbStatus('서버 연결됨', 'ok');
       } catch (e) {
         console.warn('초안 동기화 실패:', e);
       }
@@ -2082,7 +2210,7 @@
       const select = document.getElementById('draft-select');
       try {
         const { status, data } = await draftApi('drafts_list');
-        if (status === 401) { setDbStatus('작업 키 불일치', 'warn'); showToast('⚠️ 작업 키가 서버와 다릅니다. 🔑 버튼으로 다시 입력해 주세요.'); select.disabled = true; return; }
+        if (status === 401) { setDbStatus('작업 키 불일치', 'warn'); showToast('⚠️ 작업 키가 서버와 다릅니다. 오른쪽 위 ⚿(작업 키) 버튼으로 다시 넣어 주세요.'); select.disabled = true; return; }
         if (status === 503) { setDbStatus('서버 키 미설정', 'warn'); select.disabled = true; select.innerHTML = '<option value="">서버에 WORK_KEY가 아직 없습니다</option>'; return; }
         if (status !== 200) throw new Error(data.error || `HTTP ${status}`);
         draftList = data.drafts || [];
@@ -2092,9 +2220,9 @@
         select.disabled = false;
         document.getElementById('btn-archive').disabled = !draftList.length;
         if (!document.getElementById('draft-modal').classList.contains('hidden')) renderDraftManager();
-        setDbStatus(currentDraftId ? 'DB 연결됨' : '새 초안', 'ok');
+        setDbStatus(currentDraftId ? '서버 연결됨' : '새 초안', 'ok');
       } catch (e) {
-        setDbStatus('DB 연결 실패', 'warn');
+        setDbStatus('서버 연결 실패', 'warn');
         console.warn('drafts_list 실패:', e);
       }
     }
@@ -2168,11 +2296,12 @@
               return;
             }
           }
-          if (status !== 200) throw new Error(data.error || `HTTP ${status}`);
+          if (status !== 200) throw httpError(status, data);
           const isNew = !currentDraftId;
           setCurrentDraft(data.id, data.updated_at);
           const t = new Date(data.updated_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-          setDbStatus(`DB 저장됨 ${t}`, 'ok');
+          dbSaveFailed = false;
+          setDbStatus(`서버 저장됨 ${t}`, 'ok');
           if (isNew) refreshDraftList();
           else {
             const d = draftList.find(x => x.id === data.id);
@@ -2180,8 +2309,17 @@
           }
         } catch (e) {
           dbDirty = true;
-          setDbStatus('DB 저장 실패', 'warn');
           console.warn('draft_save 실패:', e);
+          // 연결 오류·서버 오류·요청 몰림이면 15초 뒤 다시 (작업 키 불일치 같은 4xx는 다시 해도 같으므로 안내만)
+          const retry = !e.status || e.status >= 500 || e.status === 429;
+          setDbStatus(retry ? '서버 저장 실패 · 다시 시도 중' : '서버 저장 실패', 'warn');
+          if (!dbSaveFailed) {
+            showToast(retry
+              ? '⚠️ 서버에 저장하지 못했습니다. 이 브라우저에는 남아 있고, 15초 뒤 다시 시도합니다.'
+              : `⚠️ 서버에 저장하지 못했습니다. 이 브라우저에는 남아 있습니다. ${friendlyError(e)}`);
+          }
+          dbSaveFailed = true;
+          if (retry) { clearTimeout(dbSaveTimer); dbSaveTimer = setTimeout(() => flushDbSave(), 15000); }
         }
       })();
       await dbSaving;
@@ -2224,19 +2362,33 @@
       await flushDbSave();
       if (!value) { newDraft(true); return; }
       setDbStatus('불러오는 중…');
-      const { status, data } = await draftApi('draft_get', { id: Number(value) });
-      if (status !== 200) { showToast(`⚠️ 초안을 불러오지 못했습니다: ${data.error || status}`); refreshDraftList(); return; }
+      let res;
+      try { res = await draftApi('draft_get', { id: Number(value) }); }
+      catch (e) {
+        // 셀렉트를 지금 보고 있는 초안으로 되돌림
+        renderDraftSelect();
+        setDbStatus('서버 연결 실패', 'warn');
+        showToast(`⚠️ 초안을 불러오지 못했습니다. ${friendlyError(e)}`);
+        return;
+      }
+      const { status, data } = res;
+      if (status !== 200) { showToast(`⚠️ 초안을 불러오지 못했습니다. ${friendlyError(httpError(status, data))}`); refreshDraftList(); return; }
       applyDraft(data.draft, data.reviews);
       renderDraftSelect();
-      setDbStatus('DB 연결됨', 'ok');
+      setDbStatus('서버 연결됨', 'ok');
       showToast('📂 초안을 불러왔습니다.');
     }
 
     async function newDraft(skipFlush = false) {
+      // 작업 키가 없으면 글은 이 브라우저에만 있어 지우면 되살릴 수 없음 → 먼저 확인
+      const hasText = ['draft-title', 'draft-memo', 'refined-output'].some(id => document.getElementById(id).value.trim());
+      if (!getWorkKey() && hasText &&
+          !confirm('지금 글은 이 브라우저에만 저장돼 있습니다.\n새 초안을 시작하면 지금 글은 지워집니다. 계속할까요?')) return;
       if (!skipFlush) await flushDbSave();
       applyDraft({ id: null, title: '', memo: '', tags: '', body: '', news: null, updated_at: null }, []);
       setCurrentDraft(null, null);
       try { localStorage.removeItem(SK('dad_studio_body')); } catch (e) {}
+      saveLocalDraft();
       renderDraftSelect();
       setDbStatus(getWorkKey() ? '새 초안' : '이 브라우저에 저장', 'ok');
     }
@@ -2301,7 +2453,7 @@
     // 형식·길이·말투 고르기 (고르기만 함. AI는 [만들기]를 눌러야 부름). 마지막 선택은 이 브라우저에 기억
     const TH_DEFAULTS = { 'th-format': 'story_link', 'th-len': 'normal', 'th-tone': 'casual' };
     function segVal(id) { const b = document.querySelector(`#${id} button.on`); return b ? b.dataset.v : TH_DEFAULTS[id]; }
-    function segSet(id, v) { document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+    function segSet(id, v) { document.querySelectorAll(`#${id} button`).forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', String(b.dataset.v === v)); }); }
     function segPick(e) {
       const b = e.target.closest('button[data-v]'); if (!b) return;
       const id = b.parentElement.id; segSet(id, b.dataset.v);
@@ -2322,8 +2474,7 @@
       setThreadsSource(null);
       initThreadOpts();
       if (!THREAD_POSTS.length) { document.getElementById('th-status').textContent = ''; showThreadsHint(); }
-      document.getElementById('th-modal').classList.remove('hidden');
-      document.getElementById(currentPublishedUrl ? 'btn-th-make' : 'th-url').focus();
+      openModal('th-modal', currentPublishedUrl ? '#btn-th-make' : '#th-url');
     }
     // 내 글 기억·지난 글 목록에서: 창만 열고, 형식·길이를 고른 뒤 [만들기]를 눌러야 변환
     function openThreadsForPost(id) {
@@ -2334,8 +2485,7 @@
       document.getElementById('th-status').textContent = q && q.posted_at ? `이미 ${formatKstDate(q.posted_at)}에 올린 글입니다.` : '';
       initThreadOpts();
       showThreadsHint();
-      document.getElementById('th-modal').classList.remove('hidden');
-      document.getElementById('btn-th-make').focus();
+      openModal('th-modal', '#btn-th-make');
     }
     async function loadThreadsQueue() {
       try {
@@ -2363,9 +2513,9 @@
       if (!getWorkKey()) { showToast('이 기기에는 작업 키(⚿)가 없어 올렸음 표시를 저장할 수 없습니다. 오른쪽 위 ⚿에서 넣어 주세요.'); return; }
       let res;
       try { res = await draftApi('threads_mark', { post_id: postId, posted }); }
-      catch (e) { showToast(`⚠️ 저장하지 못했습니다 (연결 오류): ${e.message}`); return; }
+      catch (e) { showToast(`⚠️ 저장하지 못했습니다. ${friendlyError(e)}`); return; }
       const { status, data } = res;
-      if (status !== 200 || !data.mark) { showToast(`⚠️ 저장하지 못했습니다: ${data.error || `HTTP ${status}`}`); return; }
+      if (status !== 200 || !data.mark) { showToast(`⚠️ 저장하지 못했습니다. ${friendlyError(httpError(status, data))}`); return; }
       THREADS_QUEUE.set(postId, { ...(THREADS_QUEUE.get(postId) || { post_id: postId }), posted_at: data.mark.posted_at });
       if (lastMemIds && lastMemIds.length) renderMemoryCards(lastMemIds);
       if (!document.getElementById('tq-modal').classList.contains('hidden')) renderThreadsQueue();
@@ -2399,23 +2549,22 @@
       list.innerHTML = shown.length ? shown.map(tqRow).join('') : '<div class="empty">모든 글을 올렸습니다 🎉</div>';
     }
     async function openThreadsQueue() {
-      document.getElementById('tq-modal').classList.remove('hidden');
+      openModal('tq-modal');
       document.getElementById('tq-status').textContent = '불러오는 중…';
       await loadThreadsQueue();
       renderThreadsQueue();
     }
-    function closeThreadsQueue() { document.getElementById('tq-modal').classList.add('hidden'); }
+    function closeThreadsQueue() { closeModal('tq-modal'); }
     async function buildThreadsQueue() {
       if (!getWorkKey()) { showToast('분류는 작업 키(⚿)를 설정해야 저장됩니다.'); return; }
       document.getElementById('tq-status').textContent = 'AI가 지난 글을 분류하는 중… (20~40초)';
-      const { status, data } = await draftApi('threads_queue_build', {});
-      if (status !== 200) { document.getElementById('tq-status').textContent = `⚠️ 분류하지 못했습니다: ${data.error || status}`; return; }
+      const { status, data } = await draftApi('threads_queue_build', {}).catch(e => ({ status: 0, data: { error: friendlyError(e) } }));
+      if (status !== 200) { document.getElementById('tq-status').textContent = `⚠️ 분류하지 못했습니다. ${status ? friendlyError(httpError(status, data)) : data.error}`; return; }
       showToast(`📋 지난 글 ${data.classified}편을 분류했습니다.`);
       await loadThreadsQueue();
       renderThreadsQueue();
     }
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeThreadsQueue(); });
-    function closeThreads() { document.getElementById('th-modal').classList.add('hidden'); }
+    function closeThreads() { closeModal('th-modal'); }
     const charLen = (s) => [...String(s)].length;
     async function makeThreads() {
       const urlEl = document.getElementById('th-url'), st = document.getElementById('th-status'), btn = document.getElementById('btn-th-make');
@@ -2433,14 +2582,15 @@
         const res = await fetch(WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(postId
           ? { type: 'threads_draft', post_id: postId, ...opts }
           : { type: 'threads_draft', title: document.getElementById('draft-title').value, body: bodyEl().value, blog_url: url, ...opts }) });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw httpError(res.status, data);
         THREAD_POSTS = data.posts.map(p => p.text);
         THREAD_FORMAT = data.format || opts.format;
         st.textContent = `게시물 ${THREAD_POSTS.length}개${THREAD_POSTS.length > 1 ? ' — 1편을 올린 뒤 나머지는 그 아래 답글로 이어 올리세요' : ''}. 글은 눌러서 바로 고칠 수 있습니다.`;
         renderThreads(data.limit || 500, data);
       } catch (e) {
-        st.textContent = `⚠️ 만들지 못했습니다: ${e.message}`;
+        console.warn('스레드 만들기 실패:', e);
+        st.textContent = `⚠️ 만들지 못했습니다. ${friendlyError(e)}`;
       } finally { btn.disabled = false; }
     }
     var THREAD_FORMAT = 'story_link', THREAD_TAG = '';
@@ -2471,33 +2621,31 @@
       try { await navigator.clipboard.writeText(THREAD_POSTS[i].trim()); showToast(`📋 ${i + 1}번째 게시물을 복사했습니다. 스레드에 붙여 넣으세요.`); }
       catch (e) { showToast(`⚠️ 복사 실패: ${e.message}`); }
     }
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeThreads(); });
 
     // ---------- 스레드 성과 (블로그 주인 전용: Worker가 매일 아침 Threads API로 모은 숫자) ----------
     let TS_DATA = null;
-    function closeThreadsStats() { document.getElementById('ts-modal').classList.add('hidden'); }
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeThreadsStats(); closePrecheck(); } });
+    function closeThreadsStats() { closeModal('ts-modal'); }
     async function openThreadsStats() {
-      document.getElementById('ts-modal').classList.remove('hidden');
+      openModal('ts-modal');
       const st = document.getElementById('ts-status'), body = document.getElementById('ts-body');
       if (!getWorkKey()) { st.innerHTML = '스레드 성과는 작업 키(⚿)가 있는 기기에서만 볼 수 있습니다. <button class="link" onclick="setWorkKey(); openThreadsStats()">작업 키 넣기</button>'; body.innerHTML = ''; return; }
       st.textContent = '불러오는 중…';
-      const { status, data } = await draftApi('threads_insights_get').catch(e => ({ status: 0, data: { error: e.message } }));
-      if (status !== 200) { st.textContent = `⚠️ 불러오지 못했습니다: ${data.error || status}`; body.innerHTML = ''; return; }
+      const { status, data } = await draftApi('threads_insights_get').catch(e => ({ status: 0, data: { error: friendlyError(e) } }));
+      if (status !== 200) { st.textContent = `⚠️ 불러오지 못했습니다. ${status ? friendlyError(httpError(status, data)) : data.error}`; body.innerHTML = ''; return; }
       TS_DATA = data;
       renderThreadsStats();
     }
     async function connectThreads() {
-      const { status, data } = await draftApi('threads_connect_start');
-      if (status !== 200) { showToast(`⚠️ ${data.error || status}`); return; }
+      const { status, data } = await draftApi('threads_connect_start').catch(e => ({ status: 0, data: { error: friendlyError(e) } }));
+      if (status !== 200) { showToast(`⚠️ 스레드 연결을 시작하지 못했습니다. ${status ? friendlyError(httpError(status, data)) : data.error}`); return; }
       window.open(data.url, '_blank', 'noopener');
       document.getElementById('ts-status').textContent = '새 탭에서 Threads 허용을 마치면 이 창으로 돌아와 [새로 보기]를 눌러 주세요.';
     }
     async function collectThreadsNow(btn) {
       if (btn) btn.disabled = true;
       document.getElementById('ts-status').textContent = '스레드에서 숫자를 모으는 중… (10~20초)';
-      const { status, data } = await draftApi('threads_collect_now').catch(e => ({ status: 0, data: { error: e.message } }));
-      if (status !== 200) { document.getElementById('ts-status').textContent = `⚠️ 모으지 못했습니다: ${data.error || status}`; if (btn) btn.disabled = false; return; }
+      const { status, data } = await draftApi('threads_collect_now').catch(e => ({ status: 0, data: { error: friendlyError(e) } }));
+      if (status !== 200) { document.getElementById('ts-status').textContent = `⚠️ 모으지 못했습니다. ${status ? friendlyError(httpError(status, data)) : data.error}`; if (btn) btn.disabled = false; return; }
       const r = data.result || {};
       showToast(r.skipped ? '아직 스레드가 연결되지 않았습니다.' : `📊 게시물 ${(r.posts || 0) + (r.chain || 0)}개, 숫자 ${r.measured || 0}개를 모았습니다.`);
       openThreadsStats();
@@ -2591,26 +2739,36 @@
       if (!getWorkKey()) { showToast('건의를 남기려면 먼저 오른쪽 위 ⚿ 버튼으로 작업 키를 넣어 주세요.'); return; }
       const c = feedbackContext();
       document.getElementById('fb-ctx').textContent = `함께 저장: ${c.draft_title ? `초안 「${c.draft_title.slice(0, 20)}」` : '열린 초안 없음'}${c.reviewed ? ' · 첨삭함' : ''} · 화면 ${c.screen}`;
-      document.getElementById('fb-modal').classList.remove('hidden');
-      document.getElementById('fb-text').focus();
+      openModal('fb-modal', '#fb-text');
       loadFeedback();
     }
-    function closeFeedback() { document.getElementById('fb-modal').classList.add('hidden'); }
+    function closeFeedback() { closeModal('fb-modal'); }
     async function sendFeedback() {
-      const ta = document.getElementById('fb-text'), st = document.getElementById('fb-status');
+      const ta = document.getElementById('fb-text'), st = document.getElementById('fb-status'), btn = document.getElementById('btn-fb-send');
       const message = ta.value.trim();
+      if (btn.disabled) return;
       if (message.length < 2) { st.textContent = '건의 내용을 적어 주세요.'; return; }
+      btn.disabled = true;
       st.textContent = '보내는 중…';
-      const { status, data } = await draftApi('feedback_add', { message, context: feedbackContext() });
-      if (status !== 200) { st.textContent = `⚠️ 보내지 못했습니다: ${data.error || status}`; return; }
-      ta.value = '';
-      st.textContent = '✔ 건의를 남겼습니다. 고맙습니다!';
-      loadFeedback();
+      try {
+        const { status, data } = await draftApi('feedback_add', { message, context: feedbackContext() });
+        if (status !== 200) { st.textContent = `⚠️ 보내지 못했습니다. ${friendlyError(httpError(status, data))}`; return; }
+        ta.value = '';
+        st.textContent = '✔ 건의를 남겼습니다. 고맙습니다!';
+        loadFeedback();
+      } catch (e) {
+        st.textContent = `⚠️ 보내지 못했습니다. ${friendlyError(e)} 적은 글은 그대로 있습니다.`;
+      } finally {
+        btn.disabled = false;
+      }
     }
     async function loadFeedback() {
       const box = document.getElementById('fb-list');
-      const { status, data } = await draftApi('feedback_list');
-      if (status !== 200) { box.innerHTML = `<div class="status">⚠️ 목록을 불러오지 못했습니다: ${escapeHtml(data.error || String(status))}</div>`; return; }
+      let res;
+      try { res = await draftApi('feedback_list'); }
+      catch (e) { box.innerHTML = `<div class="status">⚠️ 목록을 불러오지 못했습니다. ${escapeHtml(friendlyError(e))}</div>`; return; }
+      const { status, data } = res;
+      if (status !== 200) { box.innerHTML = `<div class="status">⚠️ 목록을 불러오지 못했습니다. ${escapeHtml(friendlyError(httpError(status, data)))}</div>`; return; }
       FEEDBACK = data.feedback || [];
       box.innerHTML = FEEDBACK.length ? `<div class="status" style="margin-top:6px">남긴 건의 ${FEEDBACK.length}개 · 처리 전 ${FEEDBACK.filter(f => f.status !== 'done').length}개</div>` + FEEDBACK.map((f, i) => `
         <div class="fb-item${f.status === 'done' ? ' done' : ''}">
@@ -2627,11 +2785,13 @@
     async function updateFeedback(i, patch) {
       const f = FEEDBACK[i];
       if (!f) return;
-      const { status, data } = await draftApi('feedback_update', { id: f.id, ...patch });
-      if (status !== 200) { showToast(`⚠️ 저장하지 못했습니다: ${data.error || status}`); return; }
+      let res;
+      try { res = await draftApi('feedback_update', { id: f.id, ...patch }); }
+      catch (e) { showToast(`⚠️ 저장하지 못했습니다. ${friendlyError(e)}`); return; }
+      const { status, data } = res;
+      if (status !== 200) { showToast(`⚠️ 저장하지 못했습니다. ${friendlyError(httpError(status, data))}`); return; }
       loadFeedback();
     }
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFeedback(); });
 
     // ---------- 초안 정리 (열기·삭제) ----------
     // 삭제 = 서버에서 archived 표시 (목록에서 사라지고, 기록은 남아 되살릴 수 있음)
@@ -2639,9 +2799,9 @@
     function openDraftManager() {
       if (!getWorkKey()) { showToast('작업 키를 설정하면 저장된 초안을 정리할 수 있습니다.'); return; }
       renderDraftManager();
-      document.getElementById('draft-modal').classList.remove('hidden');
+      openModal('draft-modal');
     }
-    function closeDraftManager() { document.getElementById('draft-modal').classList.add('hidden'); }
+    function closeDraftManager() { closeModal('draft-modal'); }
     function renderDraftManager() {
       const box = document.getElementById('dm-list');
       if (!draftList.length) { box.innerHTML = '<div class="empty">저장된 초안이 없습니다.</div>'; return; }
@@ -2652,7 +2812,7 @@
           <div class="t"><b>${escapeHtml(draftName(d))}</b>
             <div class="m">${escapeHtml(formatKstDate(d.updated_at))} · ${ST[d.status] || escapeHtml(d.status || '')}${cur ? ' · 지금 보고 있는 초안' : ''}</div></div>
           ${cur ? '' : `<button class="btn-sec btn-xs" onclick="openDraftFromManager(${Number(d.id)})">열기</button>`}
-          <button class="btn-sec btn-xs danger" onclick="deleteDraft(${Number(d.id)})">삭제</button>
+          <button class="btn-sec btn-xs danger" onclick="deleteDraft(${Number(d.id)}, this)">삭제</button>
         </div>`;
       }).join('');
     }
@@ -2661,14 +2821,23 @@
       document.getElementById('draft-select').value = String(id);
       await onDraftSelect(String(id));
     }
-    async function deleteDraft(id) {
+    async function deleteDraft(id, btn) {
       const d = draftList.find(x => x.id === id);
-      if (!d) return;
+      if (!d || (btn && btn.disabled)) return;
       if (!confirm(`"${draftName(d)}" 초안을 삭제할까요?\n목록에서 사라집니다.`)) return;
       const isCurrent = id === currentDraftId;
-      if (isCurrent) await flushDbSave();
-      const { status, data } = await draftApi('draft_archive', { id });
-      if (status !== 200) { showToast(`⚠️ 삭제 실패: ${data.error || status}`); return; }
+      if (btn) btn.disabled = true;
+      let res;
+      try {
+        if (isCurrent) await flushDbSave();
+        res = await draftApi('draft_archive', { id });
+      } catch (e) {
+        if (btn) btn.disabled = false;
+        showToast(`⚠️ 삭제하지 못했습니다. ${friendlyError(e)}`);
+        return;
+      }
+      const { status, data } = res;
+      if (status !== 200) { if (btn) btn.disabled = false; showToast(`⚠️ 삭제하지 못했습니다. ${friendlyError(httpError(status, data))}`); return; }
       draftList = draftList.filter(x => x.id !== id);
       if (isCurrent) await newDraft(true);
       renderDraftSelect();
@@ -2676,7 +2845,6 @@
       document.getElementById('btn-archive').disabled = !draftList.length;
       showToast('🗑️ 초안을 삭제했습니다.');
     }
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDraftManager(); });
 
     let decisionTimer = null;
     function saveReviewDecisions() {
@@ -2688,14 +2856,24 @@
       }, 800);
     }
 
-    // 탭을 닫기 전에 남은 저장 시도
-    window.addEventListener('beforeunload', () => {
+    // 탭을 닫기 전에 남은 저장 시도 (이 브라우저 저장은 바로, 서버 저장은 keepalive로)
+    window.addEventListener('beforeunload', (e) => {
+      flushLocalNow();
       if (dbDirty && getWorkKey()) {
         try {
           fetch(WORKER_URL, { method: 'POST', headers: workHeaders(), keepalive: true,
             body: JSON.stringify({ type: 'draft_save', id: currentDraftId || undefined, base_updated_at: currentUpdatedAt || undefined, draft: collectDraft() }) });
-        } catch (e) {}
+        } catch (err) {}
+        // 서버 저장이 실패한 상태면 닫기 전에 한 번 묻기
+        if (document.getElementById('db-status').classList.contains('warn')) { e.preventDefault(); e.returnValue = ''; }
       }
+    });
+    // iOS 사파리는 beforeunload가 거의 오지 않음 → 화면을 떠날 때마다 바로 저장
+    window.addEventListener('pagehide', flushLocalNow);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'hidden') return;
+      flushLocalNow();
+      if (dbDirty && getWorkKey()) flushDbSave();
     });
 
     function showToast(msg) {
@@ -2703,8 +2881,10 @@
       if (!toast) return;
       toast.textContent = msg;
       toast.classList.remove('hidden');
+      toast.onclick = () => { clearTimeout(toastTimer); toast.classList.add('hidden'); };
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+      // 문제 안내(⚠️)는 끝까지 읽을 수 있게 길게, 눌러서 닫기
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), String(msg).startsWith('⚠️') ? 7000 : 3200);
     }
   </script>
 </body>
