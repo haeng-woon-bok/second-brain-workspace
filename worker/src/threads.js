@@ -144,6 +144,146 @@ function parseOut(raw) {
   return { posts: posts.slice(0, 3), tag: pick('태그').replace(/^#+/, '').slice(0, 30), image: pick('사진').slice(0, 100) };
 }
 
+// ---------- 실험용 숨은 형식 (2026-12-02, 사용자 승인 "가"): '끊는 이야기' D 방식 ----------
+// 화면(index.html)에는 연결하지 않음. format: 'hook_link'(이야기 1편 + 약속 링크 편) / 'hook3'(3편 이내 타래 + 약속 링크 편)
+// 첫 줄 훅 → 맥락 1~2줄 → 긴장 쌓기 → 결정적 순간 '직전'에서 끊기. 결말은 쓰지 않고 링크 편에서 '약속'만
+// 응답에 hooks(첫 줄 후보 3개)·link_line(약속 문구)을 덧붙임. 기존 story_link·thread3은 그대로
+const HOOK_FORMATS = ['hook_link', 'hook3'];
+const HOOK_EXAMPLES = {
+  casual: `[예시 — 지어낸 글, 형식만 참고]
+[1편]
+중고차 300만 원 깎아 준다던 딜러가
+계약서 앞에서 말을 바꿨어.
+
+첫 차 사려고 석 달 동안 매물만 보던 중이었거든.
+
+시승까지 하고 도장만 찍으면 되는데
+"아, 그 가격은 현금 조건이에요."
+
+카드로 하면 다시 200만 원이 붙는대.
+옆에서 친구가 내 팔을 툭 쳤어.
+
+그때 딜러가 한마디를 더 하더라.
+[링크] 그 한마디 듣고 계약서를 어떻게 했는지, 결국 얼마에 샀는지는 블로그에 👇`,
+  polite: `[예시 — 지어낸 글, 형식만 참고]
+[1편]
+관리비가 한 달 만에 두 배가 됐어요.
+
+이사 온 지 반년, 작은 빌라 2층에 살고 있거든요.
+
+고지서를 들고 관리인 아저씨를 찾아갔더니
+"그건 제 담당이 아니라서요."
+
+같은 층 이웃집도 똑같이 올랐다길래
+둘이서 관리 사무소 문을 두드렸어요.
+
+그런데 거기서 받은 서류 한 장이
+[링크] 그 서류에 뭐가 적혀 있었는지, 관리비가 어떻게 정리됐는지는 블로그에 적어 뒀어요 👇`
+};
+const HOOK_LINK_FALLBACK = { casual: '어떻게 됐는지는 블로그에 써 놨어 👇', polite: '어떻게 됐는지는 블로그에 정리해 두었어요 👇' };
+
+function buildHookPrompt({ title, text, tone, format, len, pastDate }) {
+  const fmt = format === 'hook3'
+    ? `[1편], [2편], [3편] (3편 이내, ${THREAD_CHARS[len]})으로 나눠 쓴다. 각 편은 장면 하나이고, 각 편 끝은 다음이 궁금한 순간에서 끊는다. 마지막 편도 결말 '직전'에서 끊는다. 결말·해결은 어느 편에도 쓰지 않는다.`
+    : `[1편] 하나 (${STORY_CHARS[len]}). 결말·해결은 쓰지 않고 결정적 순간 '직전'에서 끊는다.`;
+  const past = pastDate
+    ? `\n- 이 글은 ${pastDate}에 쓴 지난 글이다. 맥락 줄에서 "예전에 블로그에 썼던 이야기"라는 걸 자연스럽게 한 번 밝힌다. 시세·금리처럼 시점이 중요한 건 "그때는"으로.`
+    : '';
+  return `너는 블로거 "${blogName()}"가 쓴 블로그 글을, 스레드(Threads)에서 처음 보는 사람도 끝까지 읽고 블로그 링크를 누르고 싶어지게 다시 들려주는 사람이다.
+
+# 구조 (이 순서대로, 가장 중요)
+1. 첫 줄 훅: 스크롤을 멈추게 하는 한 줄. 원문에 있는 '전과 후의 격차'나 '반전'을 원문 숫자와 함께.
+2. 맥락 1~2줄: 처음 보는 사람도 무슨 이야기인지 알게, 누가(필자) 어떤 상황이었는지. 원문에 있는 정보로만. 이 글의 [블로그 제목]에 연재 번호(ep3, 3편, 첫 번째 이야기 등)가 있으면 "재개발 이야기 3편째"처럼 짧게 밝힌다. 본문 속 '이전글'·'관련글' 줄에 있는 번호는 이 글의 번호가 아니므로 쓰지 않는다.
+3. 긴장 쌓기: 필자가 겪은 장면·대사를 따라가며 "그래서 어떻게 됐는데?"가 커지게. 속마음은 짧게 한 줄씩.
+4. 끊기: 결정적 순간 '직전'에서 멈춘다. 결말·해결·최종 결과(숫자 포함)·필자의 최종 결론이나 전략은 쓰지 않는다. 마지막 줄은 다음이 궁금해지게 걸쳐 둔다.
+- 정보·뉴스형 글이면 '결말'은 필자의 판단·결론·전략이다. 본문에서는 무엇이 문제인지와 필자가 놀란 점까지만 쓰고, 판단은 남겨 둔다.
+- ${fmt}${past}
+
+# 링크 편 약속 ([링크] 칸)
+- 블로그에서 무엇을 알 수 있는지 구체적으로 약속하는 1~2줄. 원문에 실제로 있는 결말·결론·핵심을 가리키되, 답 자체는 말하지 않는다.
+- 원문의 구체적인 사람·물건·숫자를 넣으면 좋다. 끝에 👇 하나. 주소는 쓰지 마 (프로그램이 붙인다).
+
+# 첫 줄 훅 후보 ([훅] 칸)
+- 사용자가 고를 수 있게 첫 줄 후보 3개. 1번은 [1편]의 첫 줄과 같게. 셋은 서로 다른 각도로(숫자 격차 / 반전 / 대사).
+
+# 말투와 모양
+- 말투: ${TONES[tone]}.
+- 원문의 조언·교훈은 목록으로 빼지 않는다.
+- 한 줄은 15~30자. 2~4줄마다 빈 줄. 본문에 이모지·해시태그·주소는 쓰지 마.
+
+${HOOK_EXAMPLES[tone]}
+(위 예시는 형식과 호흡만 보여 주는 지어낸 글이다. 예시의 소재·숫자·대사·표현은 절대 가져오지 마.)
+
+# 사실 규칙 (어기면 안 됨)
+- 숫자·사건·대사는 아래 [블로그 본문]에 있는 것만 쓴다. 없는 숫자·사건은 만들지 않는다. 숫자는 원문 표기 그대로 쓴다(줄여 쓰지 않기).
+- 대사(따옴표)는 원문에 따옴표로 있는 말이나, 원문에 누가 했다고 적힌 말을 거의 그대로만. 원문의 설명 문장을 지어낸 대사로 바꾸지 않는다.
+- 장면·감정·행동도 원문에 있는 것만. 원문에 없는 행동(창을 닫았다, 단톡방을 열었다 같은)을 지어내지 않는다.
+- 링크 편에서 약속하는 결말·결론도 원문에 실제로 있는 것만. 원문에 없는 반전을 암시하지 않는다.
+- 필자 가족에 대한 정보는 원문에 나온 만큼만 쓴다. 새로 덧붙이지 않는다.
+
+# 출력 (이 모양 그대로, 다른 말 없이)
+[훅]
+1) (후보 1)
+2) (후보 2)
+3) (후보 3)
+[1편]
+(본문)
+${format === 'hook3' ? '[2편]\n(본문)\n' : ''}[링크] (약속 1~2줄)
+[태그] 주제 태그 후보 하나 (10자 이내, # 없이)
+[사진] 원문 사진 중 같이 올리면 좋을 장면 한 줄 (없으면 비움)
+
+# [블로그 제목]
+${title || '(없음)'}
+
+# [블로그 본문]
+${text}`;
+}
+
+function parseHookOut(raw) {
+  // [태그]·[사진] 값이 칸 이름 다음 줄에 올 때도 읽고, 본문에서 빼냄
+  const META = /\[(태그|사진)\][ \t]*(?:\n(?!\s*\[)[ \t]*)?([^\n]*)/g;
+  const line = (k) => (([...raw.matchAll(META)].find(m => m[1] === k) || [])[2] || '').trim();
+  const hookBlock = (raw.match(/\[훅\]([\s\S]*?)(?=\[\d+\s*편\])/) || [])[1] || '';
+  const hooks = hookBlock.split('\n').map(l => l.replace(/^\s*\d+[).]\s*/, '').trim()).filter(Boolean).slice(0, 3);
+  const link = ((raw.match(/\[링크\]([\s\S]*?)(?=\[(태그|사진)\]|$)/) || [])[1] || '').replace(/https?:\/\/\S+/g, '')
+    .split('\n').map(l => l.trim()).filter(Boolean).slice(0, 2).join('\n').slice(0, 200);
+  const body = raw.replace(/\[훅\][\s\S]*?(?=\[\d+\s*편\])/, '').replace(/\[링크\][\s\S]*?(?=\[(태그|사진)\]|$)/, '').replace(META, '');
+  const posts = body.split(/\[\d+\s*편\]/)
+    .map(s => s.replace(/https?:\/\/\S+/g, '').replace(/^#\S+$/gm, '').replace(/\n{3,}/g, '\n\n').trim())
+    .filter(Boolean);
+  return { posts: posts.slice(0, 3), hooks, link, tag: line('태그').replace(/^#+/, '').slice(0, 30), image: line('사진').slice(0, 100) };
+}
+
+async function hookDraft({ title, text, url, tone, format, len, pastDate }, env) {
+  const out = parseHookOut(await generateText(buildHookPrompt({ title, text, tone, format, len, pastDate }), env, { temperature: 0.85 }));
+  if (!out.posts.length) throw new Error('스레드 글을 만들지 못했습니다. 다시 시도해 주세요.');
+  const linkLine = out.link || HOOK_LINK_FALLBACK[tone];
+  let posts = format === 'hook_link' ? [out.posts.join('\n\n')] : out.posts.slice();
+  posts = posts.flatMap(p => p.length > LIMIT ? splitLong(p, LIMIT) : [p]);
+  if (url) posts.push(`${linkLine}\n${url}`);
+  if (format === 'hook3') {
+    posts = posts.slice(0, 4);
+    if (posts.length > 1) posts = posts.map((p, i) => `${p}\n\n${i + 1}/${posts.length}`);
+  }
+  return {
+    status: 200,
+    json: {
+      posts: posts.map(p => ({ text: p, chars: [...p].length })),
+      limit: LIMIT,
+      tone, format, length: len,
+      has_link: !!url,
+      blog_url: url,
+      title,
+      past_date: pastDate || null,
+      topic_tag: out.tag,
+      unknown_numbers: unknownNumbers(`${title}\n${text}`, [out.posts.join('\n'), out.link, out.hooks.join('\n')].join('\n')),
+      image_hint: out.image,
+      hooks: out.hooks,
+      link_line: out.link
+    }
+  };
+}
+
 export async function handleThreadsDraft(body, env, ctx) {
   let title = String(body.title || '').trim().slice(0, 200);
   let raw = body.body;
@@ -163,10 +303,11 @@ export async function handleThreadsDraft(body, env, ctx) {
   const text = plainBody(raw).slice(0, 12000);
   const tone = TONES[body.tone] ? body.tone : 'casual';
   const len = ['short', 'normal', 'long'].includes(body.length) ? body.length : 'normal';
-  const format = FORMATS.includes(body.format) ? body.format : 'story_link';
+  const format = FORMATS.includes(body.format) || HOOK_FORMATS.includes(body.format) ? body.format : 'story_link';
   if (text.length < 50) return { status: 400, json: { error: '스레드로 바꿀 블로그 본문이 너무 짧습니다 (50자 이상).' } };
   // 한 달 안에 쓴 글은 "지난 글" 말머리 없이
   if (pastDate && (Date.now() - Date.parse(pastDate)) / 864e5 < 30) pastDate = '';
+  if (HOOK_FORMATS.includes(format)) return hookDraft({ title, text, url, tone, format, len, pastDate }, env);
 
   const out = parseOut(await generateText(buildPrompt({ title, text, tone, format, len, pastDate }), env, { temperature: 0.85 }));
   let story = out.posts;
