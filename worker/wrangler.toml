@@ -26,10 +26,11 @@ simple = { limit = 10, period = 60 }
 [vars]
 WAITLIST_OPEN = "false"
 
-# 매일 07:30(한국 시각) 스레드 인사이트 모으기 (블로그 주인 전용, 연결 전이면 아무것도 안 함)
+# 매일 07:30(한국 시각) 스레드 인사이트 모으기 + 15분마다 시간이 된 스레드 예약 글 올리기 (SQL 012)
+# (블로그 주인 전용, 연결 전이면 아무것도 안 함)
 # 스레드 연결용 시크릿(사용자가 넣음): THREADS_APP_ID, THREADS_APP_SECRET, TOKEN_ENC_KEY
 [triggers]
-crons = ["30 22 * * *"]
+crons = ["30 22 * * *", "*/15 * * * *"]
 
 # ---------- 테스터용 (한 벌 더): npx wrangler deploy --env tester ----------
 # 이름이 다른 별도 Worker(studio-tester)로 배포되고, 비밀 값·DB도 따로 씁니다.

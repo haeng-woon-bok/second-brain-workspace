@@ -14,6 +14,7 @@ import { initProfile, profileInfo } from './profile.js';
 import { handleThreadsDraft, handleThreadsQueue, THREADS_TYPES, THREADS_KEY_TYPES } from './threads.js';
 import { handleWaitlist } from './waitlist.js';
 import { INSIGHT_TYPES, handleInsightsRequest, handleCallback, handleMetaCallback, collectThreadsInsights } from './threads-insights.js';
+import { SCHEDULE_TYPES, handleScheduleRequest, publishDueThreads } from './threads-schedule.js';
 
 // 아카이브 목록에 필요한 컬럼만 조회 (embedding·본문 전체 제외 → 응답 크기 대폭 감소)
 const ARCHIVE_COLUMNS = 'id,created_at,title,summary,tags,source_url';
@@ -186,7 +187,7 @@ export default {
       }
     }
 
-    if (INSIGHT_TYPES.has(body.type)) {
+    if (INSIGHT_TYPES.has(body.type) || SCHEDULE_TYPES.has(body.type)) {
       const auth = await checkWorkKey(request, env);
       if (auth === 'not_configured') return jsonResponse({ error: '서버에 작업 키(WORK_KEY)가 아직 설정되지 않았습니다.', code: 'work_key_not_configured' }, 503);
       if (auth !== 'ok') {
@@ -198,7 +199,7 @@ export default {
         return jsonResponse({ error: '작업 키가 올바르지 않습니다.', code: 'work_key_invalid' }, 401);
       }
       try {
-        const { status, json } = await handleInsightsRequest(body, env, request);
+        const { status, json } = SCHEDULE_TYPES.has(body.type) ? await handleScheduleRequest(body, env) : await handleInsightsRequest(body, env, request);
         return jsonResponse(json, status);
       } catch (e) {
         return jsonResponse({ error: e.message }, 502);
@@ -265,11 +266,21 @@ export default {
     return jsonResponse({ error: 'Invalid request' }, 400);
   },
 
-  // 매일 아침 Cron (wrangler.toml [triggers]): 스레드 인사이트 모으기 — 연결 전이면 아무것도 안 함
+  // Cron (wrangler.toml [triggers]) — 연결 전이면 아무것도 안 함
+  // - '30 22 * * *' 매일 아침: 스레드 인사이트 모으기
+  // - '*/15 * * * *' 15분마다: 시간이 된 스레드 예약 글 올리기
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(collectThreadsInsights(env).then(
-      r => console.log('스레드 인사이트 수집:', JSON.stringify(r)),
-      e => console.warn('스레드 인사이트 수집 실패:', e.message)
+    initProfile(env);
+    if (event.cron === '30 22 * * *') {
+      ctx.waitUntil(collectThreadsInsights(env).then(
+        r => console.log('스레드 인사이트 수집:', JSON.stringify(r)),
+        e => console.warn('스레드 인사이트 수집 실패:', e.message)
+      ));
+      return;
+    }
+    ctx.waitUntil(publishDueThreads(env).then(
+      r => { if (r.due) console.log('스레드 예약 게시:', JSON.stringify(r)); },
+      e => console.warn('스레드 예약 게시 실패:', e.message)
     ));
   }
 };

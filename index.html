@@ -276,6 +276,12 @@
     .ts-table td.t a { color:var(--ink); }
     .ts-table td.t .m { display:block; font-size:11px; color:var(--faint); }
     .ts-wrap { overflow-x:auto; }
+    .ts-sched .st { display:inline-block; font-size:11px; padding:1px 7px; border-radius:9px; background:var(--line); color:var(--sub); }
+    .ts-sched .st.scheduled { background:#e3ecf7; color:#24507f; }
+    .ts-sched .st.posted { background:#e2f0e4; color:#2c6a35; }
+    .ts-sched .st.failed { background:#f8e2df; color:#9a3326; }
+    .ts-sched .err { display:block; font-size:11px; color:var(--bad); white-space:normal; }
+    .ts-sched td.when { text-align:left; }
     /* 건의하기 */
     #btn-feedback { font:inherit; font-size:13px; font-weight:600; color:#3a2f00; background:#ffe46b; border:1px solid #e8c53a; border-radius:999px; padding:5px 14px; cursor:pointer; margin-right:6px; box-shadow:0 1px 0 rgba(0,0,0,.08); }
     #btn-feedback:hover { background:#ffd93b; }
@@ -2746,7 +2752,42 @@
           return `<tr><td class="t"><a href="${escapeHtml(safeUrl(t.root.permalink || '#'))}" target="_blank" rel="noopener noreferrer">${escapeHtml(first.slice(0, 60))}</a>${link}<span class="m">${escapeHtml(formatKstDate(t.root.posted_at))}${t.parts.length ? ` · ${t.parts.length + 1}편 타래` : ''}${r.snapshot_date ? ` · ${escapeHtml(r.snapshot_date.slice(5).replace('-', '.'))} 기준` : ''}</span></td>
             <td>${tsNum(r.views)}</td><td>${tsNum(r.likes)}</td><td>${tsNum(r.replies)}</td><td>${tsNum(r.reposts)}</td><td>${tsNum(r.shares)}</td><td>${escapeHtml(partsV || '–')}</td></tr>`;
         }).join('') + '</table></div>' : '<div class="empty">아직 모은 게시물이 없습니다. [지금 모으기]를 눌러 보세요.</div>';
-      body.innerHTML = html;
+      body.innerHTML = '<div id="ts-sched" class="ts-sched"></div>' + html;
+      loadThreadsSchedule();
+    }
+
+    // ---------- 스레드 예약 게시 (블로그 주인 전용: Worker가 15분마다 시간이 된 글을 올림, SQL 012) ----------
+    const SCHED_LABEL = { scheduled: '예약됨', publishing: '올리는 중', posted: '올라감', failed: '실패', cancelled: '취소됨' };
+    const kstTime = (iso) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' });
+    async function loadThreadsSchedule() {
+      const box = document.getElementById('ts-sched');
+      if (!box) return;
+      const { status, data } = await draftApi('threads_schedule_list').catch(e => ({ status: 0, data: { error: friendlyError(e) } }));
+      if (status === 403) { box.innerHTML = ''; return; }
+      if (status === 503 && data.code === 'table_missing') { box.innerHTML = '<div class="ts-sec">예약 게시</div><div class="empty">예약 글을 저장할 표가 아직 없습니다 (Supabase에서 SQL 012 실행).</div>'; return; }
+      if (status !== 200) { box.innerHTML = `<div class="ts-sec">예약 게시</div><div class="empty">⚠️ 예약 목록을 불러오지 못했습니다. ${escapeHtml(status ? friendlyError(httpError(status, data)) : data.error)}</div>`; return; }
+      const posts = data.posts || [];
+      const upcoming = posts.filter(p => p.status === 'scheduled' || p.status === 'publishing').sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
+      const recent = posts.filter(p => !upcoming.includes(p)).slice(0, 5);
+      const rows = [...upcoming, ...recent];
+      if (!rows.length) { box.innerHTML = '<div class="ts-sec">예약 게시</div><div class="empty">예약된 글이 없습니다.</div>'; return; }
+      box.innerHTML = `<div class="ts-sec">예약 게시 (예약 시각부터 15분 안에 자동으로 올라갑니다)</div><div class="ts-wrap"><table class="ts-table"><tr><th class="t">올릴 때 · 첫 줄</th><th>사진</th><th>링크 답글</th><th>상태</th><th></th></tr>` +
+        rows.map(p => {
+          const first = String(p.story_text || '').split('\n').find(l => l.trim()) || '';
+          const title = p.permalink ? `<a href="${escapeHtml(safeUrl(p.permalink))}" target="_blank" rel="noopener noreferrer">${escapeHtml(first.slice(0, 60))}</a>` : escapeHtml(first.slice(0, 60));
+          return `<tr><td class="t">${title}<span class="m">${escapeHtml(kstTime(p.scheduled_at))}${p.label ? ' · ' + escapeHtml(p.label) : ''}${p.topic_tag ? ' · 태그 ' + escapeHtml(p.topic_tag) : ''}</span>${p.error ? `<span class="err">${escapeHtml(p.error)}</span>` : ''}</td>
+            <td>${p.image_url ? '있음' : '–'}</td><td>${p.link_text ? (p.link_media_id ? '올라감' : '있음') : '–'}</td>
+            <td><span class="st ${escapeHtml(p.status)}">${SCHED_LABEL[p.status] || escapeHtml(p.status)}</span></td>
+            <td>${p.status === 'scheduled' ? `<button class="btn-sec btn-xs" onclick="cancelThreadsSchedule(${Number(p.id)}, this)">취소</button>` : ''}</td></tr>`;
+        }).join('') + '</table></div>';
+    }
+    async function cancelThreadsSchedule(id, btn) {
+      if (!confirm('이 예약 글을 취소할까요? (올라가지 않습니다. 다시 올리려면 새로 예약해야 합니다)')) return;
+      if (btn) btn.disabled = true;
+      const { status, data } = await draftApi('threads_schedule_cancel', { id }).catch(e => ({ status: 0, data: { error: friendlyError(e) } }));
+      if (status !== 200) { showToast(`⚠️ 취소하지 못했습니다. ${status ? friendlyError(httpError(status, data)) : data.error}`); if (btn) btn.disabled = false; return; }
+      showToast('예약을 취소했습니다.');
+      loadThreadsSchedule();
     }
 
     // ---------- 건의하기 (테스터 환경: 남긴 건의는 그 환경 DB에, 작업 키 필요) ----------

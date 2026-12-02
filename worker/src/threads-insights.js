@@ -12,7 +12,8 @@ export const INSIGHT_TYPES = new Set(['threads_insights_get', 'threads_connect_s
 
 const GRAPH = 'https://graph.threads.com';
 const AUTHORIZE = 'https://threads.com/oauth/authorize';
-const SCOPES = ['threads_basic', 'threads_manage_insights', 'threads_read_replies', 'threads_content_publish'];
+// threads_manage_replies: 예약 게시에서 링크 글을 내 본문의 답글로 올릴 때 필요 (2026-12-02 미리 확인에서 없으면 403 code 10)
+const SCOPES = ['threads_basic', 'threads_manage_insights', 'threads_read_replies', 'threads_content_publish', 'threads_manage_replies'];
 const POST_METRICS = ['views', 'likes', 'replies', 'reposts', 'quotes', 'shares'];
 const ACCOUNT_METRICS = ['views', 'likes', 'replies', 'reposts', 'quotes', 'clicks'];
 const DAY = 864e5;
@@ -27,7 +28,7 @@ const clean = (s) => String(s || '').replace(/^﻿/, '').trim();
 export function redirectUri(request) {
   return `${new URL(request.url).origin}/threads/callback`;
 }
-function configured(env) {
+export function configured(env) {
   return !!(clean(env.THREADS_APP_ID) && clean(env.THREADS_APP_SECRET) && clean(env.TOKEN_ENC_KEY));
 }
 
@@ -41,7 +42,7 @@ async function encryptToken(env, token) {
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(env), enc.encode(token));
   return { token_enc: b64(ct), token_iv: b64(iv) };
 }
-async function decryptToken(env, row) {
+export async function decryptToken(env, row) {
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(row.token_iv) }, await aesKey(env), unb64(row.token_enc));
   return new TextDecoder().decode(pt);
 }
@@ -70,7 +71,7 @@ async function checkState(env, state) {
 }
 
 // ---------- Supabase ----------
-async function sb(env, path, init = {}) {
+export async function sb(env, path, init = {}) {
   const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
     ...init, headers: { ...supabaseHeaders(env), 'Content-Type': 'application/json', ...(init.headers || {}) }
   });
@@ -86,14 +87,14 @@ const upsert = (env, table, rows, onConflict) => rows.length
   ? sb(env, `${table}?on_conflict=${onConflict}`, { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) })
   : null;
 
-async function loadConnection(env) {
+export async function loadConnection(env) {
   const rows = await sb(env, 'threads_connection?select=*&id=eq.1');
   return rows && rows[0] ? rows[0] : null;
 }
 
 // ---------- Threads API ----------
 // 토큰은 주소에 들어가므로 오류 메시지에 주소를 넣지 않음
-async function graph(path, token, init = {}) {
+export async function graph(path, token, init = {}) {
   const sep = path.includes('?') ? '&' : '?';
   const res = await fetch(`${GRAPH}${path}${sep}access_token=${encodeURIComponent(token)}`, init);
   const data = await res.json().catch(() => ({}));
