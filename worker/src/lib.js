@@ -65,9 +65,11 @@ async function callGemini(body, env, timeoutMs) {
   return text;
 }
 
-// 자유 텍스트 생성 (Slack 봇용)
-export async function generateText(prompt, env) {
-  return callGemini({ contents: [{ parts: [{ text: prompt }] }] }, env);
+// 자유 텍스트 생성 (Slack 봇·스레드 변환). temperature를 주면 그 값으로
+export async function generateText(prompt, env, { temperature, timeoutMs } = {}) {
+  const body = { contents: [{ parts: [{ text: prompt }] }] };
+  if (typeof temperature === 'number') body.generationConfig = { temperature, maxOutputTokens: 8192 };
+  return callGemini(body, env, timeoutMs);
 }
 
 // JSON 스키마를 강제한 생성

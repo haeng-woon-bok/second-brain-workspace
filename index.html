@@ -535,11 +535,11 @@
       <!-- 고른 뒤 [만들기]를 눌러야만 AI를 부름 (창을 열 때·고를 때는 부르지 않음) -->
       <div class="th-opts">
         <div class="th-opt"><span class="k">형식</span><div class="seg" id="th-format" onclick="segPick(event)">
-          <button data-v="story_link" title="1편에 이야기 전부 + 끝에 교훈 2~3줄, 2편은 블로그 원문 주소">이야기 1편 + 링크 1편</button><button data-v="thread3" title="긴 글을 3편 이내로 나눠 이어 올리기">3편 이내 타래</button></div></div>
+          <button data-v="story_link" title="1편에 이야기 전부, 2편은 블로그 원문 주소">이야기 1편 + 링크 1편</button><button data-v="thread3" title="긴 글을 3편 이내로 나눠 이어 올리기">3편 이내 타래</button></div></div>
         <div class="th-opt"><span class="k">길이</span><div class="seg" id="th-len" onclick="segPick(event)">
           <button data-v="short">짧게</button><button data-v="normal">보통</button><button data-v="long">길게</button></div></div>
         <div class="th-opt"><span class="k">말투</span><div class="seg" id="th-tone" onclick="segPick(event)">
-          <button data-v="polite">블로그 존댓말</button><button data-v="casual">반말</button></div></div>
+          <button data-v="casual" title="친구에게 이야기하듯 (기본)">반말</button><button data-v="polite" title="편한 존댓말">존댓말</button></div></div>
         <button class="btn" id="btn-th-make" onclick="makeThreads()">만들기</button>
       </div>
       <div class="status" id="th-status"></div>
@@ -2299,7 +2299,7 @@
       }
     }
     // 형식·길이·말투 고르기 (고르기만 함. AI는 [만들기]를 눌러야 부름). 마지막 선택은 이 브라우저에 기억
-    const TH_DEFAULTS = { 'th-format': 'story_link', 'th-len': 'normal', 'th-tone': 'polite' };
+    const TH_DEFAULTS = { 'th-format': 'story_link', 'th-len': 'normal', 'th-tone': 'casual' };
     function segVal(id) { const b = document.querySelector(`#${id} button.on`); return b ? b.dataset.v : TH_DEFAULTS[id]; }
     function segSet(id, v) { document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
     function segPick(e) {
