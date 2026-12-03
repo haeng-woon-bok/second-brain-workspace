@@ -5,7 +5,10 @@
 // - 예약 시각보다 3시간 넘게 늦으면 엉뚱한 시간에 올라가지 않도록 올리지 않고 '실패(놓침)'로 둠
 // 문서: developers.facebook.com/docs/threads (posts, reference/publishing, troubleshooting, overview — 2026-12-02 확인)
 import { isOwner } from './profile.js';
-import { configured, decryptToken, graph, loadConnection, sb } from './threads-insights.js';
+import { configured, decryptToken, graph, loadConnection, noteThreadsError, sb } from './threads-insights.js';
+
+// Threads API에서 온 오류만 연결 정보(last_error)에 남김 (DB 오류 등은 예약 줄의 error에만)
+const isGraphError = (e) => !!(e && (e.status || e.apiCode || /Threads API|컨테이너|링크 답글 권한/.test(e.message || '')));
 
 export const SCHEDULE_TYPES = new Set(['threads_schedule_list', 'threads_schedule_add', 'threads_schedule_cancel', 'threads_schedule_dryrun']);   // 모두 작업 키 필요
 
@@ -177,6 +180,7 @@ export async function publishDueThreads(env) {
       const give = cur.attempts >= MAX_ATTEMPTS;
       const msg = `${cur.story_media_id ? '본문은 올라감, 링크 글 실패: ' : ''}${e.message}`.slice(0, 500);
       await patchRow(env, cur.id, { status: give ? 'failed' : 'scheduled', error: msg }).catch(() => {});
+      if (isGraphError(e)) await noteThreadsError(env, `예약 게시 #${cur.id}`, e);
       (give ? result.failed : result.retry).push(cur.id);
     }
   }
@@ -204,7 +208,7 @@ async function dryRun(env, body) {
     const lim = await graph(`/v1.0/${userId}/threads_publishing_limit?fields=quota_usage,config`, token);
     const d = (lim.data || [])[0] || {};
     add('게시 권한·한도', true, `24시간 게시 ${d.quota_usage ?? '?'} / ${(d.config && d.config.quota_total) ?? '?'}`);
-  } catch (e) { add('게시 권한·한도', false, e.message); return { status: 200, json: out }; }
+  } catch (e) { add('게시 권한·한도', false, e.message); await noteThreadsError(env, '예약 미리 확인', e); return { status: 200, json: out }; }
 
   if (v.image_url) {
     try {
@@ -218,7 +222,7 @@ async function dryRun(env, body) {
   try {
     const id = await createContainer(token, userId, { text: v.story_text, imageUrl: v.image_url, topicTag: v.topic_tag });
     add('본문 컨테이너', true, `상태 ${await waitReady(token, id, !!v.image_url)}`);
-  } catch (e) { add('본문 컨테이너', false, e.message); }
+  } catch (e) { add('본문 컨테이너', false, e.message); if (e.status === 403 || e.apiCode === 10 || e.apiCode === 200) await noteThreadsError(env, '예약 미리 확인(본문)', e); }
   // 링크 답글 컨테이너: 내 최근 게시물을 대상으로 만들어 답글 권한까지 확인 (게시 안 함)
   if (v.link_text) {
     try {
@@ -226,7 +230,7 @@ async function dryRun(env, body) {
       if (!recent[0]) throw new Error('답글을 시험할 내 게시물이 없습니다.');
       const id = await createContainer(token, userId, { text: v.link_text, replyTo: recent[0].id });
       add('링크 답글 컨테이너', true, `상태 ${await waitReady(token, id, false)}`);
-    } catch (e) { add('링크 답글 컨테이너', false, e.message); }
+    } catch (e) { add('링크 답글 컨테이너', false, e.message); if (e.status === 403 || e.apiCode === 10 || e.apiCode === 200) await noteThreadsError(env, '예약 미리 확인(링크 답글)', e); }
   }
   return { status: 200, json: out };
 }

@@ -107,6 +107,14 @@ export async function graph(path, token, init = {}) {
   return data;
 }
 
+// Threads API 오류를 연결 정보의 last_error에 남김 → 사이트 '스레드 성과'에 보임 (숫자 모으기·예약 게시·미리 확인 공용)
+// 성공한 '숫자 모으기'가 다시 비움. 남기기에 실패해도 원래 오류 처리를 막지 않음
+export async function noteThreadsError(env, where, e) {
+  const msg = `${new Date(Date.now() + 9 * 3600e3).toISOString().slice(5, 16).replace('T', ' ')} ${where}: ${e && e.message ? e.message : e}`.slice(0, 500);
+  await sb(env, 'threads_connection?id=eq.1', { method: 'PATCH', body: JSON.stringify({ last_error: msg, updated_at: new Date().toISOString() }) })
+    .catch(err => console.warn('last_error 기록 실패:', err.message));
+}
+
 // 사이트 → 연결 시작: Threads 허용 화면 주소
 export async function connectStart(env, request) {
   if (!configured(env)) return { status: 503, json: { error: 'Worker에 THREADS_APP_ID · THREADS_APP_SECRET · TOKEN_ENC_KEY가 아직 없습니다. 안내 문서의 3단계를 먼저 해 주세요.', code: 'not_configured' } };
@@ -214,7 +222,9 @@ export async function collectThreadsInsights(env) {
 
   // 2) 최근 30일 게시물 + 내 답글(타래 2편째부터)
   const since = Math.floor((now.getTime() - 30 * DAY) / 1000);
-  const posts = (await graph(`/v1.0/me/threads?fields=id,permalink,text,timestamp,media_type&since=${since}&limit=100`, token)).data || [];
+  let posts;
+  try { posts = (await graph(`/v1.0/me/threads?fields=id,permalink,text,timestamp,media_type&since=${since}&limit=100`, token)).data || []; }
+  catch (e) { await noteThreadsError(env, '숫자 모으기', e); throw e; }   // 첫 요청부터 막히면(예: API access blocked) 화면에 보이게
   let replies = [];
   try { replies = (await graph(`/v1.0/me/replies?fields=id,permalink,text,timestamp,media_type,root_post,replied_to&since=${since}&limit=100`, token)).data || []; }
   catch (e) { result.errors.push(`답글 목록: ${e.message}`); }
