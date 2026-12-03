@@ -257,6 +257,8 @@
     .th-hooks button { text-align:left; font-size:13.5px; line-height:1.5; color:var(--sub); border:1px solid var(--line); border-radius:var(--radius); padding:7px 10px; background:var(--panel); }
     .th-hooks button:hover { color:var(--ink); border-color:var(--sub); }
     .th-hooks button.on { color:var(--ink); border-color:var(--ink); font-weight:600; }
+    .th-hooks button .star { color:var(--warn); }
+    .th-hooks button .why { display:block; font-size:12px; font-weight:400; color:var(--faint); margin-top:2px; }
     .th-post .lab { font-size:11.5px; color:var(--faint); font-weight:600; }
     /* 스레드 성과 */
     .modal.tsm .box { width:min(900px,100%); }
@@ -566,7 +568,7 @@
       <!-- 고른 뒤 [만들기]를 눌러야만 AI를 부름 (창을 열 때·고를 때는 부르지 않음) -->
       <div class="th-opts">
         <div class="th-opt"><span class="k">형식</span><div class="seg" id="th-format" onclick="segPick(event)">
-          <button data-v="hook_link" title="1편은 궁금한 순간에서 끊고, 2편에 블로그에서 볼 수 있는 것과 주소">이야기 1편 + 링크 1편</button><button data-v="hook3" title="2~3편으로 나눠 이어 올리고, 마지막 편에 블로그에서 볼 수 있는 것과 주소">3편 이내 타래</button></div></div>
+          <button data-v="hook_plus" title="1편에 핵심 하나를 보여 주고 독자에게 묻는 질문으로 끝내고, 2편에 블로그에서 볼 수 있는 것과 주소">이야기 1편 + 링크 1편</button><button data-v="hook3" title="2~3편으로 나눠 이어 올리고, 마지막 편에 블로그에서 볼 수 있는 것과 주소">3편 이내 타래</button></div></div>
         <div class="th-opt"><span class="k">길이</span><div class="seg" id="th-len" onclick="segPick(event)">
           <button data-v="short">짧게</button><button data-v="normal">보통</button><button data-v="long">길게</button></div></div>
         <div class="th-opt"><span class="k">말투</span><div class="seg" id="th-tone" onclick="segPick(event)">
@@ -2462,8 +2464,9 @@
       }
     }
     // 형식·길이·말투 고르기 (고르기만 함. AI는 [만들기]를 눌러야 부름). 마지막 선택은 이 브라우저에 기억
-    // 형식은 '끊는 이야기'(hook_link·hook3, 2026-12-02 사용자 선택). 예전 story_link·thread3은 서버 코드에만 남김(되돌리기용)
-    const TH_DEFAULTS = { 'th-format': 'hook_link', 'th-len': 'normal', 'th-tone': 'casual' };
+    // 형식: 이야기 1편 + 링크 = hook_plus (2026-12-03 사용자 선택 "바로 F": 핵심 하나 공개, 마지막 줄 질문, 첫 줄 후보 6개·★ 추천 2개)
+    //       3편 이내 타래 = hook3 (끊는 이야기). 예전 hook_link·story_link·thread3·user_skill은 서버 코드에만 남김(되돌리기·비교용)
+    const TH_DEFAULTS = { 'th-format': 'hook_plus', 'th-len': 'normal', 'th-tone': 'casual' };
     function segVal(id) { const b = document.querySelector(`#${id} button.on`); return b ? b.dataset.v : TH_DEFAULTS[id]; }
     function segSet(id, v) { document.querySelectorAll(`#${id} button`).forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', String(b.dataset.v === v)); }); }
     function segPick(e) {
@@ -2605,7 +2608,7 @@
         st.textContent = `⚠️ 만들지 못했습니다. ${friendlyError(e)}`;
       } finally { btn.disabled = false; }
     }
-    var THREAD_FORMAT = 'hook_link', THREAD_TAG = '', THREAD_HOOKS = [], THREAD_FIRST0 = '';
+    var THREAD_FORMAT = 'hook_plus', THREAD_TAG = '', THREAD_HOOKS = [], THREAD_FIRST0 = '', THREAD_PICKS = new Map();
     // 1편의 첫 단락(첫 빈 줄 앞)을 고른 첫 줄로 바꿈. i < 0 이면 처음 만든 첫 줄로
     function firstPara(t) { const k = t.indexOf('\n\n'); return k >= 0 ? t.slice(0, k) : t; }
     function pickHook(i) {
@@ -2625,13 +2628,18 @@
       THREAD_TAG = data.topic_tag || '';
       THREAD_LIMIT = limit;
       THREAD_HOOKS = (data.hooks || []).filter(Boolean);
+      // ★ 추천 2개 (hook_plus): 번호 → 이유
+      THREAD_PICKS = new Map((data.hook_picks || []).filter(p => THREAD_HOOKS[p.index]).map(p => [p.index, p.reason || '']));
       THREAD_FIRST0 = THREAD_POSTS.length ? firstPara(THREAD_POSTS[0]) : '';
       const squash = (x) => String(x).replace(/\s+/g, '');
       const hooksHtml = THREAD_HOOKS.length ? `<div class="th-hooks" id="th-hooks"><span class="k">첫 줄 바꾸기 — 누르면 1편 첫 줄이 바뀝니다</span>` +
-        THREAD_HOOKS.map((h, i) => `<button data-i="${i}" class="${squash(h) === squash(THREAD_FIRST0) ? 'on' : ''}" onclick="pickHook(${i})">${escapeHtml(h)}</button>`).join('') +
+        THREAD_HOOKS.map((h, i) => {
+          const pick = THREAD_PICKS.get(i);
+          return `<button data-i="${i}" class="${squash(h) === squash(THREAD_FIRST0) ? 'on' : ''}${pick !== undefined ? ' pick' : ''}" onclick="pickHook(${i})">${pick !== undefined ? '<span class="star" aria-label="추천">★</span> ' : ''}${escapeHtml(h)}${pick ? `<span class="why">추천 이유: ${escapeHtml(pick)}</span>` : ''}</button>`;
+        }).join('') +
         (THREAD_HOOKS.some(h => squash(h) === squash(THREAD_FIRST0)) ? '' : `<button data-i="-1" class="on" onclick="pickHook(-1)">처음 만든 첫 줄: ${escapeHtml(THREAD_FIRST0.replace(/\n/g, ' '))}</button>`) +
         '</div>' : '';
-      const lab = (i) => THREAD_FORMAT === 'story_link' || THREAD_FORMAT === 'hook_link' ? (i === THREAD_POSTS.length - 1 && data.has_link ? `${i + 1}편 · 링크` : `${i + 1}편 · 이야기`) : `${i + 1}편`;
+      const lab = (i) => ['story_link', 'hook_link', 'hook_plus'].includes(THREAD_FORMAT) ? (i === THREAD_POSTS.length - 1 && data.has_link ? `${i + 1}편 · 링크` : `${i + 1}편 · 이야기`) : `${i + 1}편`;
       const extra = [
         THREAD_TAG ? `<span>주제 태그 후보: <b>${escapeHtml(THREAD_TAG)}</b> <button class="link" onclick="copyThreadTag()">복사</button></span>` : '',
         data.image_hint ? `<span>같이 올리면 좋을 사진: ${escapeHtml(data.image_hint)}</span>` : '',

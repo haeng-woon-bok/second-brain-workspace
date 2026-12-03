@@ -307,7 +307,7 @@ function buildHookPlusPrompt({ title, text, tone, len, pastDate }) {
 3. 긴장 쌓기: 필자가 겪은 장면·대사를 따라가며 "그래서 어떻게 됐는데?"가 커지게. 속마음은 짧게 한 줄씩.
 4. 핵심 하나는 온전히 공개: 이 글만 읽어도 얻는 게 있게, 원문의 핵심 깨달음·판단 기준·상황 하나를 숨기지 않고 말한다. 이야기 글이면 '결말'이 아니라 그 상황에서 필자가 깨달은 점이나 교훈이어도 된다.
 5. 나머지는 블로그에 남기기: 결말·최종 결과(숫자 포함)·세부 방법·나머지 근거는 쓰지 않는다. 그게 링크를 누를 이유다.
-6. 마지막 줄은 독자의 실제 경험이나 의견을 묻는 질문 한 줄로 끝낸다(답글을 부르는 질문). 그 바로 윗줄에 "자세한 건 댓글 링크에"처럼 원문이 댓글에 있다는 짧은 안내 한 줄은 넣어도 된다.
+6. 마지막 줄은 독자의 실제 경험이나 의견을 묻는 질문 한 줄로 끝낸다(답글을 부르는 질문). 그 바로 윗줄에 "자세한 건 댓글 링크에"처럼 원문이 댓글에 있다는 짧은 안내 한 줄은 넣어도 된다. 질문 줄 뒤에는 아무것도 쓰지 않는다.
 - 정보·뉴스형 글이면 '결말'은 필자의 최종 판단·전략이다. 문제와 필자가 놀란 점, 핵심 기준 하나까지만 쓰고 나머지 판단은 남겨 둔다.
 - [1편] 하나 (${STORY_CHARS[len]}).${past}
 
@@ -393,12 +393,15 @@ function parseHookLines(block) {
       if (inline) { h = inline[1].trim(); picks.push({ index: hooks.length, reason: inline[2].replace(/^[(\[]\s*/, '').replace(REASON, '').replace(/[)\]]$/, '').trim() }); }
       else if (starred) picks.push({ index: hooks.length, reason: '' });
       // 끝에 붙은 글자 수 표시 "(35자)" 는 뺌
-      hooks.push({ text: h.replace(/\s*[(（]\s*(?:공백\s*포함\s*)?\d+\s*자\s*[)）]\s*$/, '').replace(/^["“]|["”]$/g, '').trim(), perspective: persp });
+      // 앞뒤를 감싼 따옴표만 뺌 (대사로 시작하는 후보의 따옴표 한쪽만 지우지 않게)
+      h = h.replace(/\s*[(（]\s*(?:공백\s*포함\s*)?\d+\s*자\s*[)）]\s*$/, '').trim();
+      if (/^["“][^"“”]*["”]$/.test(h)) h = h.slice(1, -1).trim();
+      hooks.push({ text: h, perspective: persp });
     }
   }
   const seen = new Set();
   const hookPicks = picks.filter(p => hooks[p.index] && !seen.has(p.index) && seen.add(p.index))
-    .slice(0, 2).map(p => ({ index: p.index, hook: hooks[p.index].text, reason: p.reason }));
+    .slice(0, 2).map(p => ({ index: p.index, hook: hooks[p.index].text, reason: p.reason.replace(/^[(（]\s*([\s\S]*?)\s*[)）]$/, '$1').trim() }));
   return { hooks: hooks.slice(0, 6).map(h => h.text), hook_perspectives: hooks.slice(0, 6).map(h => h.perspective), hook_picks: hookPicks, perspectives };
 }
 
@@ -419,6 +422,19 @@ function parseUserSkillOut(raw) {
   return { hookBlock: clean(block('훅 후보 6개')), post1: clean(block('1번 타래')), post2: clean(block('2번 타래')), memo: clean(block('점검 메모')) };
 }
 
+// F: 독자에게 묻는 질문은 1편의 맨 마지막 줄 (3안 비교 5번: 질문 뒤에 "댓글 링크" 안내가 붙은 경우가 있었음)
+// 마지막 문단 안에서 질문 줄이 마지막이 아니면 맨 끝으로 옮김
+function questionLast(t) {
+  const lines = String(t).replace(/\s+$/, '').split('\n');
+  const last = lines.length - 1;
+  const isQ = (l) => /[?？]\s*$/.test(l.trim());
+  if (last < 1 || isQ(lines[last])) return lines.join('\n');
+  for (let i = last - 1; i >= 0 && lines[i].trim(); i--) {
+    if (isQ(lines[i])) { const q = lines.splice(i, 1)[0]; lines.push(q); break; }
+  }
+  return lines.join('\n');
+}
+
 async function variantDraft({ title, text, url, tone, format, len, pastDate }, env) {
   let post1, linkPost, hookInfo, tag = '', image = '', memo = null, linkLine = null, hookBlock = null;
   if (format === 'user_skill') {
@@ -435,7 +451,7 @@ async function variantDraft({ title, text, url, tone, format, len, pastDate }, e
   } else {
     const out = parseHookPlusOut(await generateText(buildHookPlusPrompt({ title, text, tone, len, pastDate }), env, { temperature: 0.85 }));
     if (!out.posts.length) throw new Error('스레드 글을 만들지 못했습니다. 다시 시도해 주세요.');
-    post1 = out.posts.join('\n\n');
+    post1 = questionLast(out.posts.join('\n\n'));
     hookInfo = out;
     tag = out.tag; image = out.image;
     linkLine = out.link || HOOK_LINK_FALLBACK[tone];
