@@ -5,6 +5,7 @@ import { generateJson, generateText, supabaseHeaders } from './lib.js';
 import { isMetaLine, stripFormatMarks } from './style.js';
 import { blogName } from './profile.js';
 import { getPublishDates, publishedOf } from './published.js';
+import { USER_SKILL_PROMPT } from './threads-skill-e.js';
 
 // 지난 글 올리기: threads_queue (SQL 009)
 export const THREADS_TYPES = new Set(['threads_queue_get', 'threads_queue_build', 'threads_mark']);
@@ -284,6 +285,187 @@ async function hookDraft({ title, text, url, tone, format, len, pastDate }, env)
   };
 }
 
+// ---------- 실험용 숨은 형식 2 (2026-12-03, 사용자 승인 "실험 맡기기"): 3안 비교 E·F ----------
+// 화면에는 연결하지 않음 (기본값은 hook_link 그대로). 결과: work/dev/threads-hook-abc.md
+//  - user_skill (E): 사용자 제미나이 스킬 프롬프트 원문 그대로 + 입력(제목·본문)만 덧붙임. 말투는 프롬프트가 정함(해요체)
+//  - hook_plus (F): D(hook_link) + E의 장점 4가지 (핵심 하나는 공개, 마지막 줄 질문, 관점별 훅 6개·★ 2개, 금지 표현)
+const VARIANT_FORMATS = ['user_skill', 'hook_plus'];
+const BANNED_PHRASES = `- 훈계·설명조: "~해야 합니다", "~하는 것이 중요합니다", "~에 대해 알아보겠습니다", "~할 필요가 있습니다"
+- 과장·어그로: 느낌표(!, !?) 남발, "대박", "무조건", "충격", "100%", 이모지 여러 개
+- AI 번역투·상투적 접속사: "결론적으로", "요약하자면", "흥미로운 점은", "다양한 ~", "~할 수 있습니다" 반복, 주어가 불분명한 영어식 피동문
+- 단, 원문 속 누군가의 말을 따옴표로 옮길 때는 원문 표현 그대로 둔다`;
+
+function buildHookPlusPrompt({ title, text, tone, len, pastDate }) {
+  const past = pastDate
+    ? `\n- 이 글은 ${pastDate}에 쓴 지난 글이다. 맥락 줄에서 "예전에 블로그에 썼던 이야기"라는 걸 자연스럽게 한 번 밝힌다. 시세·금리처럼 시점이 중요한 건 "그때는"으로.`
+    : '';
+  return `너는 블로거 "${blogName()}"가 쓴 블로그 글을, 스레드(Threads)에서 처음 보는 사람도 끝까지 읽고 블로그 링크를 누르고 싶어지게 다시 들려주는 사람이다.
+
+# 구조 (이 순서대로, 가장 중요)
+1. 첫 줄 훅: 스크롤을 멈추게 하는 한 줄. 원문에 있는 '전과 후의 격차'나 '반전'을 원문 숫자와 함께.
+2. 맥락 1~2줄: 처음 보는 사람도 무슨 이야기인지 알게, 누가(필자) 어떤 상황이었는지. 원문에 있는 정보로만. 이 글의 [블로그 제목]에 연재 번호(ep3, 3편, 첫 번째 이야기 등)가 있으면 "재개발 이야기 3편째"처럼 짧게 밝힌다. 본문 속 '이전글'·'관련글' 줄에 있는 번호는 이 글의 번호가 아니므로 쓰지 않는다.
+3. 긴장 쌓기: 필자가 겪은 장면·대사를 따라가며 "그래서 어떻게 됐는데?"가 커지게. 속마음은 짧게 한 줄씩.
+4. 핵심 하나는 온전히 공개: 이 글만 읽어도 얻는 게 있게, 원문의 핵심 깨달음·판단 기준·상황 하나를 숨기지 않고 말한다. 이야기 글이면 '결말'이 아니라 그 상황에서 필자가 깨달은 점이나 교훈이어도 된다.
+5. 나머지는 블로그에 남기기: 결말·최종 결과(숫자 포함)·세부 방법·나머지 근거는 쓰지 않는다. 그게 링크를 누를 이유다.
+6. 마지막 줄은 독자의 실제 경험이나 의견을 묻는 질문 한 줄로 끝낸다(답글을 부르는 질문). 그 바로 윗줄에 "자세한 건 댓글 링크에"처럼 원문이 댓글에 있다는 짧은 안내 한 줄은 넣어도 된다.
+- 정보·뉴스형 글이면 '결말'은 필자의 최종 판단·전략이다. 문제와 필자가 놀란 점, 핵심 기준 하나까지만 쓰고 나머지 판단은 남겨 둔다.
+- [1편] 하나 (${STORY_CHARS[len]}).${past}
+
+# 링크 편 약속 ([링크] 칸)
+- 블로그에서 무엇을 알 수 있는지 구체적으로 약속하는 1~2줄. 본문에서 남겨 둔 결말·나머지 근거·세부 방법을 가리키되, 답 자체는 말하지 않는다.
+- 원문의 구체적인 사람·물건·숫자를 넣으면 좋다. 끝에 👇 하나. 주소는 쓰지 마 (프로그램이 붙인다).
+
+# 첫 줄 훅 후보 ([훅] 칸)
+- 이 글을 읽을 만한, 입장이 서로 다른 독자 관점 3가지를 원문 주제에 맞게 정한다. 관점마다 첫 줄 후보 2개씩, 모두 6개. 하나에 35자 이내.
+- 후보 1번은 [1편]의 첫 줄과 같게.
+- A/B 시험에 추천하는 후보 2개에 ★를 붙이고, 고른 이유를 한 줄씩 적는다.
+- 상식 파괴·손실 회피·숫자·공감·역발상 질문은 참고만 하고, 독자 관점에서 나온 자연스러운 표현을 우선한다.
+
+# 말투와 모양
+- 말투: ${TONES[tone]}.
+- 원문의 조언·교훈은 목록으로 빼지 않는다.
+- 한 줄은 15~30자. 2~4줄마다 빈 줄. 본문에 이모지·해시태그·주소는 쓰지 마.
+
+# 쓰지 않는 표현
+${BANNED_PHRASES}
+
+${HOOK_EXAMPLES[tone]}
+(위 예시는 형식과 호흡만 보여 주는 지어낸 글이다. 예시의 소재·숫자·대사·표현은 절대 가져오지 마. 예시와 달리 이번 글은 핵심 하나를 공개하고 질문으로 끝낸다.)
+
+# 사실 규칙 (어기면 안 됨)
+- 숫자·사건·대사는 아래 [블로그 본문]에 있는 것만 쓴다. 없는 숫자·사건은 만들지 않는다. 숫자는 원문 표기 그대로 쓴다(줄여 쓰지 않기).
+- 대사(따옴표)는 원문에 따옴표로 있는 말이나, 원문에 누가 했다고 적힌 말을 거의 그대로만. 원문의 설명 문장을 지어낸 대사로 바꾸지 않는다.
+- 장면·감정·행동도 원문에 있는 것만. 원문에 없는 행동(창을 닫았다, 단톡방을 열었다 같은)이나 현장 장면을 지어내지 않는다.
+- 시간 순서는 원문 본문 순서대로. 사진 설명·캡션의 시간은 본문 흐름에 섞지 않는다.
+- 감정·태도의 세기는 원문 그대로 ("꺼려했다"를 "반대했다"로 바꾸지 않는다).
+- 링크 편에서 약속하는 결말·결론도 원문에 실제로 있는 것만. "뜻밖의", "머릿속을 스친" 같은 원문에 없는 반전·연출을 암시하지 않는다.
+- 마지막 질문은 독자에게 묻는 말이다. 질문 안에 원문에 없는 사실을 넣지 않는다.
+- 필자 가족에 대한 정보는 원문에 나온 만큼만 쓴다. 새로 덧붙이지 않는다.
+
+# 출력 (이 모양 그대로, 다른 말 없이)
+[훅]
+관점 1: (관점 이름)
+1) (후보)
+2) (후보)
+관점 2: (관점 이름)
+3) (후보)
+4) (후보)
+관점 3: (관점 이름)
+5) (후보)
+6) (후보)
+★ (번호) (고른 이유 한 줄)
+★ (번호) (고른 이유 한 줄)
+[1편]
+(본문)
+[링크] (약속 1~2줄)
+[태그] 주제 태그 후보 하나 (10자 이내, # 없이)
+[사진] 원문 사진 중 같이 올리면 좋을 장면 한 줄 (없으면 비움)
+
+# [블로그 제목]
+${title || '(없음)'}
+
+# [블로그 본문]
+${text}`;
+}
+
+// 훅 칸: "관점 n: 이름" / "n) 후보" / "★ n 이유" 줄을 읽음. hooks는 문자열 배열(화면 호환), 추천은 hook_picks로 따로
+function parseHookLines(block) {
+  const hooks = [], perspectives = [], picks = [];
+  let persp = '';
+  // 모델마다 모양이 달라서 넓게 읽음: "* 관점 1: …" / "  - 후보 ★ (이유)" / "1) 후보" / "★ 3 이유" / "선정 이유: …"
+  const REASON = /^(?:[(\[]\s*)?(?:★\s*)?(?:A\/B\s*)?(?:추천\s*|선정\s*)?이유\s*[:：]\s*/;
+  for (const raw of String(block).split('\n')) {
+    const l = raw.replace(/\*\*/g, '').replace(/^[\s*\-•·>]+/, '').trim();
+    if (!l) continue;
+    const pm = l.match(/^[\[(]?(?:독자\s*)?관점\s*\d*\s*[\]):：.]?\s*(.*)$/);
+    if (pm) { persp = pm[1].replace(/^[-–—]\s*/, '').trim(); perspectives.push(persp); continue; }
+    const star = l.match(/^★\s*(?:후보\s*)?\(?(\d+)\)?(?:번)?[).:]?\s*(.*)$/);
+    if (star) { picks.push({ index: Number(star[1]) - 1, reason: star[2].replace(/^[-–—:]\s*/, '').replace(REASON, '').trim() }); continue; }
+    if (REASON.test(l)) { const last = picks[picks.length - 1]; if (last && !last.reason) last.reason = l.replace(REASON, '').replace(/[)\]]$/, '').trim(); continue; }
+    if (/^(?:A\/B|추천|★\s*$)/.test(l) && !/[가-힣]{6,}/.test(l.replace(/A\/B|테스트|추천|후보|★/g, ''))) continue;   // "A/B 추천" 같은 제목 줄
+    const hm = l.match(/^(?:(\d+)[).]\s*)?(.+)$/);
+    if (hm) {
+      let h = hm[2].trim(), starred = false;
+      if (/^★/.test(h)) { h = h.replace(/^★\s*/, ''); starred = true; }
+      if (/★/.test(h)) { starred = true; }
+      // "후보 ★ (이유: ...)" 처럼 한 줄에 붙은 경우
+      const inline = h.match(/^(.*?)\s*★\s*(.*)$/);
+      if (inline) { h = inline[1].trim(); picks.push({ index: hooks.length, reason: inline[2].replace(/^[(\[]\s*/, '').replace(REASON, '').replace(/[)\]]$/, '').trim() }); }
+      else if (starred) picks.push({ index: hooks.length, reason: '' });
+      // 끝에 붙은 글자 수 표시 "(35자)" 는 뺌
+      hooks.push({ text: h.replace(/\s*[(（]\s*(?:공백\s*포함\s*)?\d+\s*자\s*[)）]\s*$/, '').replace(/^["“]|["”]$/g, '').trim(), perspective: persp });
+    }
+  }
+  const seen = new Set();
+  const hookPicks = picks.filter(p => hooks[p.index] && !seen.has(p.index) && seen.add(p.index))
+    .slice(0, 2).map(p => ({ index: p.index, hook: hooks[p.index].text, reason: p.reason }));
+  return { hooks: hooks.slice(0, 6).map(h => h.text), hook_perspectives: hooks.slice(0, 6).map(h => h.perspective), hook_picks: hookPicks, perspectives };
+}
+
+function parseHookPlusOut(raw) {
+  const base = parseHookOut(raw);
+  const hookBlock = (raw.match(/\[훅\]([\s\S]*?)(?=\[\d+\s*편\])/) || [])[1] || '';
+  return { ...base, ...parseHookLines(hookBlock) };
+}
+
+// E안 출력: [훅 후보 6개] / [1번 타래] / [2번 타래] / [점검 메모]
+function parseUserSkillOut(raw) {
+  const text = String(raw).replace(/\r/g, '');
+  const block = (name) => {
+    const re = new RegExp(`\\[${name}\\]([\\s\\S]*?)(?=\\n\\s*\\[(훅 후보 6개|1번 타래|2번 타래|점검 메모)\\]|$)`);
+    return ((text.match(re) || [])[1] || '').replace(/^\s*\(.*?\)\s*$/m, '').trim();
+  };
+  const clean = (s) => s.replace(/^```\w*\n?|```$/gm, '').replace(/^\s*(?:---+|\*\*\*+)\s*$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+  return { hookBlock: clean(block('훅 후보 6개')), post1: clean(block('1번 타래')), post2: clean(block('2번 타래')), memo: clean(block('점검 메모')) };
+}
+
+async function variantDraft({ title, text, url, tone, format, len, pastDate }, env) {
+  let post1, linkPost, hookInfo, tag = '', image = '', memo = null, linkLine = null, hookBlock = null;
+  if (format === 'user_skill') {
+    const prompt = `${USER_SKILL_PROMPT}\n\n[블로그 제목]\n${title || '(없음)'}\n\n[블로그 본문]\n${text}`;
+    const out = parseUserSkillOut(await generateText(prompt, env, { temperature: 0.85 }));
+    if (!out.post1) throw new Error('스레드 글을 만들지 못했습니다. 다시 시도해 주세요.');
+    post1 = out.post1;
+    hookInfo = parseHookLines(out.hookBlock);
+    hookBlock = out.hookBlock || null;   // E안 훅 칸 원문 (형식이 자유라 그대로도 돌려줌)
+    memo = out.memo || null;
+    linkLine = out.post2.replace(/\[블로그 링크\]/g, '').replace(/https?:\/\/\S+/g, '').trim() || null;
+    if (out.post2) linkPost = /\[블로그 링크\]/.test(out.post2) ? out.post2.replace(/\[블로그 링크\]/g, url || '').trim() : `${out.post2}${url ? `\n${url}` : ''}`;
+    else if (url) linkPost = url;
+  } else {
+    const out = parseHookPlusOut(await generateText(buildHookPlusPrompt({ title, text, tone, len, pastDate }), env, { temperature: 0.85 }));
+    if (!out.posts.length) throw new Error('스레드 글을 만들지 못했습니다. 다시 시도해 주세요.');
+    post1 = out.posts.join('\n\n');
+    hookInfo = out;
+    tag = out.tag; image = out.image;
+    linkLine = out.link || HOOK_LINK_FALLBACK[tone];
+    if (url) linkPost = `${linkLine}\n${url}`;
+  }
+  let posts = post1.length > LIMIT ? splitLong(post1, LIMIT) : [post1];
+  if (linkPost) posts.push(linkPost);
+  return {
+    status: 200,
+    json: {
+      posts: posts.map(p => ({ text: p, chars: [...p].length })),
+      limit: LIMIT,
+      tone: format === 'user_skill' ? 'skill' : tone, format, length: len,
+      has_link: !!url,
+      blog_url: url,
+      title,
+      past_date: pastDate || null,
+      topic_tag: tag,
+      unknown_numbers: unknownNumbers(`${title}\n${text}`, [post1, linkLine || '', hookInfo.hooks.join('\n')].join('\n')),
+      image_hint: image,
+      hooks: hookInfo.hooks,
+      hook_picks: hookInfo.hook_picks,
+      hook_perspectives: hookInfo.hook_perspectives,
+      link_line: linkLine,
+      check_memo: memo,
+      hook_block: hookBlock
+    }
+  };
+}
+
 export async function handleThreadsDraft(body, env, ctx) {
   let title = String(body.title || '').trim().slice(0, 200);
   let raw = body.body;
@@ -303,11 +485,12 @@ export async function handleThreadsDraft(body, env, ctx) {
   const text = plainBody(raw).slice(0, 12000);
   const tone = TONES[body.tone] ? body.tone : 'casual';
   const len = ['short', 'normal', 'long'].includes(body.length) ? body.length : 'normal';
-  const format = FORMATS.includes(body.format) || HOOK_FORMATS.includes(body.format) ? body.format : 'story_link';
+  const format = FORMATS.includes(body.format) || HOOK_FORMATS.includes(body.format) || VARIANT_FORMATS.includes(body.format) ? body.format : 'story_link';
   if (text.length < 50) return { status: 400, json: { error: '스레드로 바꿀 블로그 본문이 너무 짧습니다 (50자 이상).' } };
   // 한 달 안에 쓴 글은 "지난 글" 말머리 없이
   if (pastDate && (Date.now() - Date.parse(pastDate)) / 864e5 < 30) pastDate = '';
   if (HOOK_FORMATS.includes(format)) return hookDraft({ title, text, url, tone, format, len, pastDate }, env);
+  if (VARIANT_FORMATS.includes(format)) return variantDraft({ title, text, url, tone, format, len, pastDate }, env);
 
   const out = parseOut(await generateText(buildPrompt({ title, text, tone, format, len, pastDate }), env, { temperature: 0.85 }));
   let story = out.posts;
