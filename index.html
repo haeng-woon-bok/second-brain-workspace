@@ -2643,6 +2643,7 @@
       const extra = [
         THREAD_TAG ? `<span>주제 태그 후보: <b>${escapeHtml(THREAD_TAG)}</b> <button class="link" onclick="copyThreadTag()">복사</button></span>` : '',
         data.image_hint ? `<span>같이 올리면 좋을 사진: ${escapeHtml(data.image_hint)}</span>` : '',
+        data.check_memo ? `<span>더 적으면 좋을 내용: ${escapeHtml(data.check_memo).replace(/\n/g, ' · ')}</span>` : '',
         (data.unknown_numbers || []).length ? `<span class="warn">⚠️ 원문에서 찾지 못한 숫자: ${data.unknown_numbers.map(escapeHtml).join(', ')} — 올리기 전에 꼭 확인해 주세요</span>` : ''
       ].filter(Boolean).join('');
       document.getElementById('th-posts').innerHTML = (extra ? `<div class="th-extra">${extra}</div>` : '') + hooksHtml + THREAD_POSTS.map((t, i) => `
