@@ -425,10 +425,12 @@ function parseHookPlusOut(raw) {
   return { ...base, ...parseHookLines(hookBlock), memo };
 }
 
-// F: ✔️ 요약은 3줄까지 (넘치면 뒤의 ✔️ 줄을 뺌)
+// F: ✔️ 요약은 3줄까지 (넘치면 뒤의 ✔️ 줄을 뺌). 원문의 사진 자리 표시 줄("[이미지 : …]", "[🖼️ 사진: …]")은 뺌
 function capCheckLines(t, max = 3) {
   let n = 0;
-  return String(t).split('\n').filter(l => !/^\s*✔/.test(l) || ++n <= max).join('\n').replace(/\n{3,}/g, '\n\n');
+  return String(t).split('\n')
+    .filter(l => !/^\s*\[[^\]\n]*(?:이미지|사진|image)[^\]\n]*\]\s*$/i.test(l))
+    .filter(l => !/^\s*✔/.test(l) || ++n <= max).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 // E안 출력: [훅 후보 6개] / [1번 타래] / [2번 타래] / [점검 메모]
