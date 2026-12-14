@@ -104,13 +104,19 @@
   }
 
   // 방식 A: 일반 HTML (인라인 스타일). 테스트에서 형광펜·굵게·소제목·구분선·가운데 링크 모두 유지됨
-  function toHtmlA(text) {
+  // 이미지 자리는 '📷 사진 n 붙여 넣을 자리' 줄로 (사진은 따로 한 장씩 붙임). opts.cover: 대표 사진 자리(0부터)
+  function toHtmlA(text, opts = {}) {
+    let imgNo = 0;
     return trimAroundHr(parse(text)).map((b) => {
       switch (b.type) {
         case 'empty': return '<p><br></p>';
         case 'hr': return '<hr>';
         case 'h': return `<p><span style="font-size:24px;"><b>${inline(b.text)}</b></span></p>`;
-        case 'img': return `<p style="text-align:center;"><span style="color:#999999;">${esc(b.raw)}</span></p>`;
+        case 'img': {
+          imgNo += 1;
+          const cover = opts.cover === imgNo - 1 ? ' (대표)' : '';
+          return `<p style="text-align:center;"><span style="color:#666666;"><b>📷 사진 ${imgNo}${cover} 붙여 넣을 자리</b>${b.desc ? ` — ${esc(b.desc)}` : ''}</span></p>`;
+        }
         case 'link': return `<p style="text-align:center;"><b>${esc(b.label)} :</b> <a href="${esc(b.url)}" target="_blank">${esc(b.title)}</a></p>`;
         default: return `<p>${inline(b.text)}</p>`;
       }
