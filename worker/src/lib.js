@@ -58,36 +58,51 @@ async function callGemini(body, env, timeoutMs) {
     throw new Error(`Gemini API 오류 (HTTP ${res.status}): ${data.error?.message || '알 수 없음'}`);
   }
   const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+  const finishReason = data.candidates?.[0]?.finishReason || null;
   if (!text) {
-    const reason = data.promptFeedback?.blockReason || data.candidates?.[0]?.finishReason || 'EMPTY';
+    const reason = data.promptFeedback?.blockReason || finishReason || 'EMPTY';
     throw new Error(`Gemini 응답이 비어 있습니다 (사유: ${reason})`);
   }
-  return text;
+  return { text, finishReason, usage: data.usageMetadata || null };
 }
 
-// 자유 텍스트 생성 (Slack 봇·스레드 변환). temperature를 주면 그 값으로
+// 자유 텍스트 생성 (스레드 변환). temperature를 주면 그 값으로
 export async function generateText(prompt, env, { temperature, timeoutMs } = {}) {
   const body = { contents: [{ parts: [{ text: prompt }] }] };
   if (typeof temperature === 'number') body.generationConfig = { temperature, maxOutputTokens: 8192 };
-  return callGemini(body, env, timeoutMs);
+  return (await callGemini(body, env, timeoutMs)).text;
 }
 
-// JSON 스키마를 강제한 생성
-export async function generateJson(prompt, schema, env, { temperature = 0.6, timeoutMs } = {}) {
-  const text = await callGemini({
+// 토큰 사용량 요약 (로그·응답 meta용)
+export function usageSummary(u) {
+  if (!u) return null;
+  return { prompt: u.promptTokenCount ?? null, output: u.candidatesTokenCount ?? null, thoughts: u.thoughtsTokenCount ?? null, total: u.totalTokenCount ?? null };
+}
+
+// JSON 스키마를 강제한 생성 (긴 글 초안도 끊기지 않게 출력 16384 토큰)
+// withMeta: true 이면 { data, finishReason, usage } 로 돌려줌 (기본은 해석한 JSON만)
+export async function generateJson(prompt, schema, env, { temperature = 0.6, timeoutMs, withMeta = false } = {}) {
+  const { text, finishReason, usage } = await callGemini({
     contents: [{ parts: [{ text: prompt }] }],
     generationConfig: {
       temperature,
-      maxOutputTokens: 8192,
+      maxOutputTokens: 16384,
       responseMimeType: 'application/json',
       responseSchema: schema
     }
   }, env, timeoutMs);
-  try {
-    return JSON.parse(text);
-  } catch (e) {
-    throw new Error('Gemini JSON 응답을 해석하지 못했습니다');
+  if (finishReason && finishReason !== 'STOP') {
+    console.warn('Gemini JSON 생성 종료 사유:', finishReason, JSON.stringify(usageSummary(usage)));
   }
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    throw new Error(finishReason === 'MAX_TOKENS'
+      ? 'Gemini 응답이 길이 제한에 걸려 중간에 끊겼습니다. 메모를 나눠서 다시 시도해 주세요.'
+      : 'Gemini JSON 응답을 해석하지 못했습니다');
+  }
+  return withMeta ? { data, finishReason, usage } : data;
 }
 
 // 비교용 정규화: 공백·줄바꿈 차이와 따옴표 종류를 무시

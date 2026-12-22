@@ -1,12 +1,11 @@
-// Cloudflare Worker: slack-second-brain
-// 필요한 환경 변수: SUPABASE_URL, SUPABASE_KEY, GEMINI_API_KEY, SLACK_BOT_TOKEN
+// Cloudflare Worker: slack-second-brain (이름만 남음. Slack 멘션 경로는 2026-12-22 제거)
+// 필요한 환경 변수: SUPABASE_URL, SUPABASE_KEY, GEMINI_API_KEY, WORK_KEY
 // 바인딩: AI_LIMITER (Rate Limiting, wrangler.toml)
 
 import { supabaseHeaders } from './lib.js';
 import { handleWebDraft } from './draft.js';
-import { handleReview } from './review.js';
-import { DRAFT_TYPES, checkWorkKey, handleDraftRequest, saveReview } from './drafts.js';
-import { NEWS_TYPES, handleNewsRequest, kstDate } from './news.js';
+import { DRAFT_TYPES, checkWorkKey, handleDraftRequest } from './drafts.js';
+import { NEWS_TYPES, handleNewsRequest } from './news.js';
 import { handlePostDigests } from './digests.js';
 import { getPublishDates, sortByPublished } from './published.js';
 import { IMAGE_TYPES, MARK_TYPES, handleImageRequest } from './images.js';
@@ -21,7 +20,7 @@ const ARCHIVE_COLUMNS = 'id,created_at,title,summary,tags,source_url';
 const ARCHIVE_LIMIT = 200;
 
 // Gemini를 호출하는 웹 요청 타입 (Rate Limiting 대상)
-const AI_TYPES = new Set(['web_draft', 'review', 'research', 'related_posts', 'post_digests', 'threads_draft', 'threads_queue_build']);
+const AI_TYPES = new Set(['web_draft', 'related_posts', 'post_digests', 'threads_draft', 'threads_queue_build']);
 
 export default {
   async fetch(request, env, ctx) {
@@ -50,18 +49,6 @@ export default {
       return jsonResponse({ error: 'Invalid JSON body' }, 400);
     }
 
-    if (body.type === 'url_verification') {
-      return new Response(JSON.stringify({ challenge: body.challenge }), {
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-
-    if (body.event && body.event.type === 'app_mention') {
-      if (request.headers.get('x-slack-retry-num')) return new Response('OK', { status: 200 });
-      ctx.waitUntil(processSlackDraftRequest(body.event.text.replace(/<@[A-Z0-9]+>/g, '').trim(), body.event.channel, body.event.ts, env, ctx));
-      return new Response('OK', { status: 200 });
-    }
-
     // Rate Limiting: IP당 분당 10회 (Gemini 호출 요청만)
     if (AI_TYPES.has(body.type) && env.AI_LIMITER) {
       const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
@@ -69,17 +56,11 @@ export default {
       if (!success) return jsonResponse({ error: '요청이 너무 많습니다. 1분 뒤 다시 시도해 주세요.' }, 429);
     }
 
+    // 첫 화면: 내 글 목록 + 블로그 정보 (뉴스 조회는 2026-12-22 화면에서 빼면서 제거 → 초기 로딩 경량화)
     if (body.type === 'get_init_data') {
       let archives = [];
-      let latestNews = null;
-      let latestBriefing = null;
-      let latestIndices = null;
-      let latestDate = null;
-      let latestItems = null;
-      let latestThemes = null;
-      // 네이버 발행일은 다른 조회와 동시에 (6시간 캐시)
+      // 네이버 발행일은 글 목록 조회와 동시에 (6시간 캐시)
       const publishDatesPromise = getPublishDates(ctx);
-
       try {
         const sbRes = await fetch(
           `${env.SUPABASE_URL}/rest/v1/my_insights?select=${ARCHIVE_COLUMNS}&order=id.desc&limit=${ARCHIVE_LIMIT}`,
@@ -87,26 +68,7 @@ export default {
         );
         if (sbRes.ok) archives = sortByPublished(await sbRes.json(), await publishDatesPromise);
       } catch (e) {}
-
-      try {
-        const newsRes = await fetch(`${env.SUPABASE_URL}/rest/v1/daily_news?select=*&order=id.desc&limit=1`, {
-          headers: supabaseHeaders(env)
-        });
-        if (newsRes.ok) {
-          const newsRows = await newsRes.json();
-          if (newsRows.length > 0) {
-            const rawPayload = newsRows[0].sector_news || {};
-            latestNews = rawPayload.news || rawPayload;
-            latestBriefing = rawPayload.briefing || null;
-            latestIndices = rawPayload.indices || null;
-            latestItems = rawPayload.items || null;
-            latestThemes = rawPayload.themes || null;
-            latestDate = kstDate(newsRows[0].created_at);
-          }
-        }
-      } catch (e) {}
-
-      return jsonResponse({ news: latestNews, briefing: latestBriefing, archives, indices: latestIndices, items: latestItems, themes: latestThemes, news_date: latestDate, profile: profileInfo() });
+      return jsonResponse({ archives, profile: profileInfo() });
     }
 
     if (body.type === 'post_digests') {
@@ -224,23 +186,6 @@ export default {
       }
     }
 
-    if (body.type === 'review') {
-      try {
-        const { status, json } = await handleReview(body, env, ctx);
-        // 초안 id가 있고 작업 키가 맞으면 첨삭 결과를 이력으로 저장
-        if (status === 200 && body.draft_id && (await checkWorkKey(request, env)) === 'ok') {
-          try {
-            json.review_id = await saveReview(env, body.draft_id, body.body, json);
-          } catch (e) {
-            json.review_save_error = e.message;
-          }
-        }
-        return jsonResponse(json, status);
-      } catch (e) {
-        return jsonResponse({ error: e.message }, 502);
-      }
-    }
-
     if (DRAFT_TYPES.has(body.type)) {
       const auth = await checkWorkKey(request, env);
       if (auth === 'not_configured') {
@@ -284,38 +229,3 @@ export default {
     ));
   }
 };
-
-const STUDIO_URL = 'https://haeng-woon-bok.github.io/second-brain-workspace/';
-// waitUntil은 응답 후 약 30초까지만 보장되므로 Gemini 호출은 22초에서 끊는다
-const SLACK_GEMINI_TIMEOUT_MS = 22000;
-
-// Slack 멘션도 웹 ✨ 버튼과 같은 로직(내 초안 기반 + 내 문체)으로 정리
-export function formatSlackDraft(result) {
-  const m = result.meta || {};
-  const pct = Math.round((m.ai_ratio || 0) * 100);
-  const head = `📝 *내 문체로 정리한 초안* · AI가 덧붙인 문장 ${pct}%` + (m.gap_count ? ` · ✍️ 보충 필요 ${m.gap_count}곳` : '');
-  const gaps = (m.gaps || []).length ? `\n\n*보충할 곳*\n${m.gaps.map(g => `• ${g}`).join('\n')}` : '';
-  const foot = `\n\n_다듬고 네이버용으로 복사하려면 웹 스튜디오에 붙여 넣으세요: ${STUDIO_URL}_`;
-  return `${head}\n\n${result.draft}${gaps}${foot}`;
-}
-
-async function processSlackDraftRequest(prompt, channel, threadTs, env, ctx) {
-  const postToSlack = (text) => fetch('https://slack.com/api/chat.postMessage', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${env.SLACK_BOT_TOKEN}` },
-    body: JSON.stringify({ channel, thread_ts: threadTs, text })
-  });
-
-  if (!prompt) {
-    await postToSlack('✍️ 사용법: `@봇 생각나는 대로 쓴 초안` 을 보내면 내 블로그 문체로 정리해 드립니다. 초안에 없는 내용은 지어내지 않고 [✍️ 보충 필요]로 표시합니다.');
-    return;
-  }
-
-  try {
-    const { status, json } = await handleWebDraft({ memo: prompt }, env, ctx, { timeoutMs: SLACK_GEMINI_TIMEOUT_MS });
-    if (status !== 200) throw new Error(json.error || `HTTP ${status}`);
-    await postToSlack(formatSlackDraft(json));
-  } catch (err) {
-    await postToSlack(`⚠️ 초안 정리 실패: ${err.message}\n긴 초안은 웹 스튜디오에서 시도해 주세요: ${STUDIO_URL}`);
-  }
-}

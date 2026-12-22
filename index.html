@@ -24,18 +24,22 @@
       --hl:#FFF3A1; --hl-ink:#141413;
       --gap-bg:#FFF8EB; --gap-ink:#9A5B13;
       --good:#2F6B3A; --good-soft:#E8F1E6; --bad:#B42318; --bad-soft:#FBEAE7;
+      --ink-body:#1F1F1D; --caret:#141413; --sel:#D5E1F3; --sel-ink:#141413;
       --radius:7px;
       --sans:'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
       --mono:'IBM Plex Mono', ui-monospace, monospace;
       color-scheme: light;
     }
+    /* 다크: 오래 써도 눈이 덜 피로하게 — 순백 대신 따뜻한 회백색 글씨, 보조 글씨 대비는 올리고(AA),
+       커서는 눈에 잘 띄는 호박색, 선택 영역은 형광펜(노랑)과 헷갈리지 않는 차분한 남색 */
     html.dark {
-      --paper:#161615; --rail:#1C1C1A; --hover:#242422; --active:#2D2D2A;
-      --ink:#EDEDEA; --ink-2:#A3A39D; --ink-3:#6B6B65;
+      --paper:#161615; --rail:#1B1B19; --hover:#242422; --active:#2D2D2A;
+      --ink:#E8E6E1; --ink-2:#ADABA4; --ink-3:#7E7D77;
       --line:rgba(255,255,255,.07); --line-strong:rgba(255,255,255,.14);
       --hl:#524815; --hl-ink:#FEF9C3;
       --gap-bg:rgba(180,110,20,.16); --gap-ink:#F4B961;
       --good:#8CCB94; --good-soft:rgba(80,160,90,.16); --bad:#F2877A; --bad-soft:rgba(220,80,60,.16);
+      --ink-body:#DCD9D2; --caret:#F2C46D; --sel:rgba(110,140,200,.38); --sel-ink:#F7F5F0;
       color-scheme: dark;
     }
 
@@ -54,6 +58,8 @@
     ::-webkit-scrollbar-track { background:transparent; }
     ::-webkit-scrollbar-thumb { background:var(--line-strong); border-radius:99px; }
     ::placeholder { color:var(--ink-3); }
+    ::selection { background:var(--sel); color:var(--sel-ink); }
+    input, textarea, [contenteditable] { caret-color:var(--caret); }
     :focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
     button, a, select { touch-action:manipulation; }
     kbd { font-family:var(--mono); font-size:10.5px; color:var(--ink-3); margin-left:auto; }
@@ -72,11 +78,7 @@
     .link:hover { color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
     .muted { color:var(--ink-3); font-size:12px; }
     .label { font-size:11px; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-3); font-weight:600; }
-    .h2 { font-size:13px; font-weight:600; }
-    .chip { display:inline-block; font-size:11px; padding:1px 8px; border-radius:99px; background:var(--active); color:var(--ink-2); }
     .tag { display:inline-block; font-size:11px; color:var(--ink-2); background:var(--hover); padding:0 7px; border-radius:99px; }
-    .clamp2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-    .clamp3 { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
     .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
     .empty { text-align:center; color:var(--ink-3); font-size:12.5px; padding:40px 0; }
 
@@ -103,12 +105,15 @@
     .pop-item svg { color:var(--ink-2); }
     .pop-sep { height:1px; background:var(--line); margin:4px 6px; }
     .pop-fixed { position:fixed; top:0; left:0; width:200px; }
+    /* [네이버용 복사] 뒤 조용한 마감 한 줄 */
+    .pub-bar { flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:10px; padding:5px 14px; font-size:12.5px; color:var(--ink-2); background:var(--paper); border-bottom:1px solid var(--line); }
+    .pub-bar .ico-btn { width:26px; height:26px; }
 
     /* ===== 본체: 왼쪽 서랍 · 종이 캔버스 · 내 글 기억 ===== */
     .shell { flex:1; min-height:0; display:flex; position:relative; }
     .scrim { display:none; }
 
-    /* 왼쪽 통합 서랍 (초안 · 달력/뉴스 · 설정). 기본 닫힘 */
+    /* 왼쪽 통합 서랍 (초안 · 작업 키 · 테마). 기본 닫힘 */
     .left-rail { width:0; overflow:hidden; flex-shrink:0; background:var(--rail); border-right:0 solid var(--line); transition:width .2s cubic-bezier(.22,1,.36,1); }
     .left-rail.open { width:288px; border-right-width:1px; }
     .left-rail:not(.open) .left-inner { visibility:hidden; }
@@ -127,55 +132,20 @@
     .rail-link:hover:not(:disabled) { background:var(--hover); color:var(--ink); }
     .rail-foot { position:sticky; bottom:0; margin-top:auto; padding:10px 0 12px; border-top:1px solid var(--line); background:var(--rail); display:flex; align-items:center; justify-content:space-between; gap:6px; }
     #work-key-btn.on { color:var(--ink); font-weight:600; }
-
-    /* 달력 */
-    .cal-head { display:flex; justify-content:space-between; align-items:center; padding:0 8px; }
-    .cal-nav button { color:var(--ink-3); font-size:15px; padding:0 6px; border-radius:5px; }
-    .cal-nav button:hover { color:var(--ink); background:var(--hover); }
-    .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; text-align:center; font-size:11.5px; margin-top:8px; }
-    .cal .dow { color:var(--ink-3); font-size:10.5px; padding-bottom:3px; }
-    .cal .d { padding:4px 0; border-radius:6px; color:var(--ink-3); position:relative; font-family:var(--mono); }
-    .cal button.d { color:var(--ink); }
-    .cal button.d::after { content:''; position:absolute; left:50%; bottom:1px; width:3px; height:3px; border-radius:50%; background:var(--ink-3); transform:translateX(-50%); }
-    .cal button.d:hover { background:var(--hover); }
-    .cal .d.sel, .cal .d.sel:hover { background:var(--ink); color:var(--paper); font-weight:600; }
-    .cal .d.sel::after { background:var(--paper); }
-    .cal .d.today { box-shadow:inset 0 0 0 1px var(--line-strong); }
-
-    /* 뉴스 목록 */
-    .tabs { display:flex; gap:14px; padding:0 8px; border-bottom:1px solid var(--line); }
-    .tab { padding:4px 0 6px; font-size:12.5px; font-weight:500; color:var(--ink-3); border-bottom:1.5px solid transparent; margin-bottom:-1px; }
-    .tab:hover { color:var(--ink); }
-    .tab.on { color:var(--ink); border-color:var(--ink); font-weight:600; }
-    .themes { font-size:11.5px; color:var(--ink-2); margin:10px 8px 2px; line-height:1.7; }
-    .themes .tl { color:var(--ink-3); margin-right:4px; }
-    .themes .th { display:inline-block; background:var(--hover); border-radius:99px; padding:0 7px; margin:0 4px 4px 0; color:var(--ink); cursor:help; }
-    #news-list-container { margin-top:6px; }
-    .news-item { display:grid; grid-template-columns:20px 1fr auto; gap:4px; padding:8px; border-radius:var(--radius); cursor:pointer; }
-    .news-item:hover { background:var(--hover); }
-    .news-item:focus-visible { outline-offset:-2px; }
-    .news-item .no { font-family:var(--mono); font-size:10.5px; color:var(--ink-3); padding-top:2px; }
-    .news-item .t { font-size:12.5px; line-height:1.45; color:var(--ink); }
-    .news-item .m { font-size:11px; color:var(--ink-3); margin-top:2px; }
-    .news-item .nv-go { font-size:12px; color:var(--ink-3); text-decoration:none; padding:0 4px; align-self:start; }
-    .news-item .nv-go:hover { color:var(--ink); }
-    .news-item.on { background:var(--active); }
-    .news-item.on .t { font-weight:600; }
+    /* 초안: 작성 중(기본) · 발행 완료(접힘) · 이미 발행된 초안 정리 배너 */
+    .rail-sub { display:flex; align-items:center; justify-content:space-between; width:100%; padding:6px 8px; font-size:11.5px; font-weight:600; color:var(--ink-2); border-radius:6px; text-align:left; }
+    button.rail-sub { margin-top:8px; }
+    button.rail-sub:hover { color:var(--ink); background:var(--hover); }
+    .rail-sub .chev { transition:transform .15s; font-size:10px; }
+    .rail-sub[aria-expanded="true"] .chev { transform:rotate(90deg); }
+    .rail-item.pub .t { color:var(--ink-3); }
+    .rail-banner { display:flex; align-items:center; gap:6px; margin:0 0 8px; padding:7px 10px; border-radius:var(--radius); background:var(--hover); font-size:12px; color:var(--ink-2); }
+    .rail-banner button { font-size:12px; font-weight:600; color:var(--ink); white-space:nowrap; }
+    .rail-banner button:hover { text-decoration:underline; text-underline-offset:3px; }
 
     /* ===== 가운데 종이 캔버스 (카드 중첩 없음) ===== */
     .canvas-col { flex:1; min-width:0; min-height:0; overflow-y:auto; display:flex; flex-direction:column; align-items:center; padding:44px 36px 96px; }
     .page { width:100%; max-width:660px; display:flex; flex-direction:column; }
-
-    /* 미리보는 뉴스 (종이 위 얇은 인용 블록) */
-    .newscard { border-left:2px solid var(--ink); padding:2px 0 2px 16px; margin-bottom:26px; }
-    .newscard .top { display:flex; justify-content:space-between; align-items:center; }
-    .newscard h3 { font-size:16px; font-weight:700; margin:8px 0 10px; line-height:1.45; letter-spacing:-.01em; }
-    .kv { display:grid; grid-template-columns:64px 1fr; gap:6px 12px; font-size:13px; }
-    .kv dt { color:var(--ink-3); }
-    .kv dd { color:var(--ink-2); white-space:pre-line; }
-    .kv dd a { color:var(--ink); text-decoration:underline; text-underline-offset:2px; }
-    .attached { font-size:12.5px; color:var(--ink-2); display:flex; gap:8px; align-items:center; border-left:2px solid var(--ink); padding:2px 0 2px 10px; margin-bottom:22px; }
-    .attached b { color:var(--ink); font-weight:600; }
 
     /* 제목 (자동 높이) + 제목 복사 */
     .title-wrap { position:relative; margin-bottom:18px; }
@@ -221,12 +191,14 @@
     .fmt-strip.pv .f-tools > :not(#btn-preview) { display:none; }
 
     /* 메모·본문 쓰는 칸 (자동 높이, 안쪽 스크롤 없음) */
-    .doc-body { display:block; width:100%; min-height:520px; border:0; outline:none; resize:none; overflow:hidden; background:transparent; color:var(--ink); font-size:16.5px; line-height:1.95; letter-spacing:-.006em; }
+    .doc-body { display:block; width:100%; min-height:520px; border:0; outline:none; resize:none; overflow:hidden; background:transparent; color:var(--ink-body); font-size:16.5px; line-height:1.95; letter-spacing:-.006em; }
+    html.dark .doc-body, html.dark .doc-preview { letter-spacing:0; }
+    html.dark .doc-title { color:var(--ink); }
     .doc-body.memo { min-height:360px; }
     .doc-body[readonly] { color:var(--ink-3); }
 
     /* 네이버 미리보기 (naver-format.js toPreview 클래스) */
-    .doc-preview { font-size:16.5px; line-height:1.95; color:var(--ink); min-height:520px; overflow-wrap:break-word; }
+    .doc-preview { font-size:16.5px; line-height:1.95; color:var(--ink-body); min-height:520px; overflow-wrap:break-word; }
     .doc-preview p { margin:0; }
     .doc-preview .nv-empty { min-height:1.95em; }
     .doc-preview .nv-h { font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.6; }
@@ -243,6 +215,8 @@
     .meta { font-size:12.5px; color:var(--ink-2); line-height:1.7; border-left:2px solid var(--gap-ink); padding:2px 0 2px 12px; margin-bottom:18px; }
     .meta b { color:var(--ink); font-weight:600; }
     .meta .hot { color:var(--bad); font-weight:600; }
+    .meta .miss { color:var(--ink-2); }
+    .meta .miss .link { font-size:12.5px; color:var(--ink); text-decoration:underline; text-underline-offset:2px; }
     .meta a { text-decoration:underline; text-underline-offset:2px; }
     .slots { border-top:1px solid var(--line); margin-top:24px; padding-top:12px; display:flex; flex-direction:column; gap:8px; }
     .slots .sh { font-size:12px; color:var(--ink-3); }
@@ -260,8 +234,6 @@
     .seq-bar button { flex-shrink:0; }
     body.seq-on #toast { bottom:96px; }
     body.seq-on .slots { padding-bottom:96px; }
-    .actions { display:flex; gap:8px; align-items:center; margin-top:18px; }
-    .actions .sp { flex:1; font-size:12px; color:var(--ink-3); }
 
     /* 드래그 미니 서식 바 · 이미지 자리 팝오버 */
     .float-fmt { position:fixed; z-index:45; display:flex; align-items:center; gap:2px; padding:4px; border-radius:9px; background:var(--ink); color:var(--paper); box-shadow:0 8px 24px rgba(0,0,0,.18); }
@@ -301,7 +273,6 @@
     .mem-act:hover { color:var(--ink); }
     .mem-act.primary { color:var(--ink); font-weight:600; }
     .mem-act svg { width:13px; height:13px; }
-    .tq-badge { margin-left:8px; font-family:var(--sans); font-size:11px; font-weight:600; color:var(--good); }
 
     /* 전문 보기 */
     .reader { flex:1; overflow-y:auto; padding:16px 20px 32px; display:flex; flex-direction:column; gap:12px; }
@@ -327,31 +298,6 @@
     .modal .status { font-size:12.5px; color:var(--ink-3); }
     .m-close { margin:-6px -8px -6px 0; }
 
-    /* 짤 모음 */
-    .modal.lib .box { display:flex; flex-direction:column; gap:12px; }
-    .lib .search { display:flex; gap:8px; }
-    .lib .search input { flex:1; font-size:14px; color:var(--ink); background:var(--rail); border:1px solid var(--line-strong); border-radius:var(--radius); padding:7px 10px; outline:none; }
-    .lib .search input:focus { border-color:var(--ink-3); }
-    .lib .sec { font-size:13px; font-weight:600; color:var(--ink); margin:8px 0 2px; }
-    .lib .sec .muted { font-weight:400; }
-    .lib .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:12px; }
-    .lib .im { border:1px solid var(--line); border-radius:10px; background:var(--rail); display:flex; flex-direction:column; overflow:hidden; }
-    .lib .im:hover { border-color:var(--line-strong); }
-    .lib .im.hid { opacity:.55; }
-    .lib .im .ph { aspect-ratio:4/3; background:var(--hover); display:flex; align-items:center; justify-content:center; overflow:hidden; border:0; padding:0; cursor:pointer; width:100%; position:relative; }
-    .lib .im img { width:100%; height:100%; object-fit:contain; }
-    .lib .im .tx { padding:8px 10px; font-size:12.5px; line-height:1.5; display:flex; flex-direction:column; gap:4px; }
-    .lib .im .ds { color:var(--ink); }
-    .lib .im .pt { color:var(--ink-3); font-size:11.5px; }
-    .lib .im .pt .use { color:var(--ink-2); }
-    .lib .im .pt .use.new { color:var(--good); }
-    .lib .im .flash { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(20,20,19,.82); color:#fff; font-size:13px; font-weight:600; padding:6px 12px; border-radius:999px; white-space:nowrap; pointer-events:none; }
-    .lib .im .flash.ok { background:rgba(47,107,58,.94); }
-    .lib .im .flash.bad { background:rgba(180,35,24,.94); white-space:normal; text-align:center; max-width:90%; }
-    .lib .im .acts { display:flex; gap:6px; margin-top:2px; }
-    .lib .im .acts button { font-size:11.5px; border:1px solid var(--line-strong); background:transparent; color:var(--ink-2); border-radius:99px; padding:1px 8px; }
-    .lib .im .acts button.star.on { color:var(--ink); border-color:var(--ink); font-weight:600; }
-
     /* 초안 정리 */
     .modal.dm .box { width:min(640px,100%); }
     .dm-row { display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--line); padding:10px 0; font-size:13.5px; }
@@ -359,82 +305,6 @@
     .dm-row .t b { font-weight:600; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .dm-row .m { font-size:12px; color:var(--ink-3); margin-top:2px; }
     .dm-row.cur .m { color:var(--ink); }
-
-    /* 스레드용 만들기 */
-    .modal.thm .box { width:min(680px,100%); }
-    .th-row { display:flex; gap:6px; flex-wrap:wrap; }
-    .th-row input { flex:1; min-width:220px; font-size:13.5px; color:var(--ink); background:var(--rail); border:1px solid var(--line-strong); border-radius:var(--radius); padding:6px 9px; outline:none; }
-    .th-row input:focus { border-color:var(--ink-3); }
-    .th-row input.bad { border-color:var(--bad); }
-    .th-post { border:1px solid var(--line-strong); border-radius:10px; background:var(--paper); padding:12px 14px; margin-top:10px; display:flex; flex-direction:column; gap:8px; }
-    .th-post .tx { white-space:pre-wrap; font-size:14px; line-height:1.7; outline:none; border-radius:4px; }
-    .th-post .tx:focus { background:var(--rail); }
-    .th-post .tx:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
-    .th-post .ft { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--ink-3); }
-    .th-post .ft .over { color:var(--bad); font-weight:600; }
-    .th-post .lab { font-size:11.5px; color:var(--ink-3); font-weight:600; }
-    .th-mark { display:flex; gap:10px; align-items:center; justify-content:space-between; margin-top:12px; padding-top:10px; border-top:1px solid var(--line); font-size:12.5px; color:var(--ink-2); }
-    .th-mark.hidden { display:none; }
-    .th-src { font-size:13px; color:var(--ink); background:var(--rail); border-radius:var(--radius); padding:6px 10px; }
-    .th-opts { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; }
-    .th-opt { display:flex; gap:8px; align-items:center; }
-    .th-opt .k { font-size:12.5px; color:var(--ink-3); }
-    .seg { display:inline-flex; padding:3px; gap:2px; border-radius:8px; background:var(--hover); }
-    .seg button { font-size:12.5px; padding:4px 11px; border-radius:6px; color:var(--ink-2); }
-    .seg button.on { background:var(--paper); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.06); }
-    .th-hint { margin-top:12px; padding:14px; border:1px dashed var(--line-strong); border-radius:10px; color:var(--ink-2); font-size:13px; }
-    .th-extra { margin-top:10px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; font-size:13px; color:var(--ink-2); }
-    .th-extra .warn { color:var(--bad); font-weight:600; }
-    .th-hooks { margin-top:10px; display:flex; flex-direction:column; gap:6px; }
-    .th-hooks .k { font-size:12.5px; color:var(--ink-3); }
-    .th-hooks button { text-align:left; font-size:13.5px; line-height:1.5; color:var(--ink-2); border:1px solid var(--line-strong); border-radius:var(--radius); padding:7px 10px; background:var(--paper); }
-    .th-hooks button:hover { color:var(--ink); background:var(--hover); }
-    .th-hooks button.on { color:var(--ink); border-color:var(--ink); font-weight:600; }
-    .th-hooks button .star { color:var(--gap-ink); }
-    .th-hooks button .why { display:block; font-size:12px; font-weight:400; color:var(--ink-3); margin-top:2px; }
-
-    /* 지난 글 스레드 */
-    .modal.tqm .box { width:min(760px,100%); }
-    .tq-today { background:var(--hl); color:var(--hl-ink); border-radius:10px; padding:10px 14px; display:flex; gap:10px; align-items:center; justify-content:space-between; }
-    .tq-today b { font-weight:700; }
-    .tq-sec { margin-top:14px; font-size:13px; font-weight:600; color:var(--ink); display:flex; justify-content:space-between; }
-    .tq-sec .muted { font-weight:400; }
-    .tq-sub { font-size:12px; color:var(--ink-2); margin:8px 0 2px; }
-    .tq-row { display:flex; gap:10px; align-items:center; border-bottom:1px solid var(--line); padding:8px 0; font-size:13px; }
-    .tq-row .t { flex:1; min-width:0; }
-    .tq-row .t b { font-weight:500; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .tq-row .m { font-size:11.5px; color:var(--ink-3); font-family:var(--mono); }
-    .tq-row.posted { opacity:.55; }
-    .tq-row .ok { font-size:11.5px; color:var(--good); font-weight:600; white-space:nowrap; }
-    .tq-row .tq-mark { white-space:nowrap; color:var(--good); font-weight:600; }
-    .tq-filter { display:inline-flex; gap:5px; align-items:center; margin-left:10px; font-size:12.5px; color:var(--ink); cursor:pointer; white-space:nowrap; }
-    .tq-warn { margin-top:6px; color:var(--bad); font-size:12.5px; }
-
-    /* 스레드 성과 */
-    .modal.tsm .box { width:min(900px,100%); }
-    .ts-conn { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; font-size:13px; color:var(--ink-2); }
-    .ts-conn .err { color:var(--bad); flex-basis:100%; }
-    .ts-cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
-    .ts-card { padding:12px 14px 12px 0; border-right:1px solid var(--line); margin-right:14px; }
-    .ts-card:last-child { border-right:0; }
-    .ts-card .k { font-size:12px; color:var(--ink-3); }
-    .ts-card .v { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--ink); letter-spacing:-.02em; }
-    .ts-card .d { font-size:11.5px; color:var(--ink-2); }
-    .ts-card .d.up { color:var(--good); } .ts-card .d.down { color:var(--bad); }
-    .ts-sec { margin-top:8px; font-size:13px; font-weight:600; color:var(--ink); }
-    .ts-table { width:100%; border-collapse:collapse; font-size:12.5px; }
-    .ts-table th, .ts-table td { border-bottom:1px solid var(--line); padding:7px 6px; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
-    .ts-table th { color:var(--ink-3); font-weight:500; }
-    .ts-table td.t, .ts-table th.t { text-align:left; white-space:normal; min-width:200px; }
-    .ts-table td.t a { color:var(--ink); }
-    .ts-table td.t .m { display:block; font-size:11px; color:var(--ink-3); }
-    .ts-wrap { overflow-x:auto; }
-    .ts-sched .st { display:inline-block; font-size:11px; padding:1px 8px; border-radius:99px; background:var(--hover); color:var(--ink-2); }
-    .ts-sched .st.scheduled { background:var(--active); color:var(--ink); }
-    .ts-sched .st.posted { background:var(--good-soft); color:var(--good); }
-    .ts-sched .st.failed { background:var(--bad-soft); color:var(--bad); }
-    .ts-sched .err { display:block; font-size:11px; color:var(--bad); white-space:normal; }
-    .ts-sched td.when { text-align:left; }
 
     /* 건의하기 */
     .modal.fbm .box { width:min(640px,100%); }
@@ -450,6 +320,12 @@
     .fb-item .acts { display:flex; gap:6px; }
     .fb-item .acts input { flex:1; min-width:0; font-size:12.5px; background:var(--rail); border:1px solid var(--line-strong); border-radius:var(--radius); padding:3px 8px; color:var(--ink); }
 
+    /* 발행 완료 마감 */
+    .modal.pubm .box { width:min(460px,100%); }
+    .modal.pubm input { width:100%; font-size:14px; color:var(--ink); background:var(--rail); border:1px solid var(--line-strong); border-radius:var(--radius); padding:8px 10px; outline:none; }
+    .modal.pubm input:focus { border-color:var(--ink-3); }
+    .modal.pubm input.bad { border-color:var(--bad); }
+
     /* 네이버용 복사 직전 점검 */
     .modal.pcm .box { width:min(520px,100%); }
     .pc-list { display:flex; flex-direction:column; gap:6px; font-size:14px; }
@@ -457,31 +333,6 @@
     .pc-item.warn { background:var(--gap-bg); color:var(--gap-ink); }
     .pc-item.ok { color:var(--good); }
     .pc-acts { display:flex; gap:8px; justify-content:flex-end; }
-
-    /* ===== 첨삭 ===== */
-    /* 2026-12-01 기능 정리: 첨삭은 별도 단계로 두지 않음 → 화면에서만 숨김 (코드·지난 기록은 그대로, 주소에 ?review=1 이면 다시 보임) */
-    body.no-review #btn-review, body.no-review #review-summary, body.no-review #review-panel, body.no-review .review-row { display:none !important; }
-    .rv-structure { display:grid; grid-template-columns:repeat(3,1fr); gap:0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
-    .rv-box { padding:10px 12px 10px 0; }
-    .rv-box + .rv-box { border-left:1px solid var(--line); padding-left:12px; }
-    .rv-box .h { font-size:12.5px; font-weight:600; display:flex; align-items:center; gap:6px; }
-    .rv-box .b { font-size:12px; color:var(--ink-2); margin-top:3px; line-height:1.5; }
-    .dot { width:7px; height:7px; border-radius:50%; display:inline-block; }
-    .dot.ok { background:var(--good); } .dot.weak { background:var(--gap-ink); } .dot.missing { background:var(--bad); }
-    .rv-style { font-size:12.5px; color:var(--ink-2); border-left:2px solid var(--line-strong); padding:2px 0 2px 12px; line-height:1.7; }
-    .rv-style b { color:var(--ink); font-weight:600; }
-    .rv-card { border-bottom:1px solid var(--line); padding:12px 0; display:flex; flex-direction:column; gap:8px; }
-    .rv-card.dim { opacity:.5; }
-    .rv-cat { font-size:11px; font-weight:600; padding:0 8px; border-radius:99px; }
-    .rv-cat.logic { background:var(--bad-soft); color:var(--bad); }
-    .rv-cat.structure { background:var(--gap-bg); color:var(--gap-ink); }
-    .rv-cat.style { background:var(--active); color:var(--ink); }
-    .rv-cat.readability { background:var(--hover); color:var(--ink-2); }
-    .rv-target { font-size:12.5px; color:var(--ink-2); border-left:2px solid var(--line-strong); padding-left:10px; white-space:pre-line; }
-    .rv-comment { font-size:13.5px; line-height:1.65; }
-    .rv-sugg { font-size:12.5px; background:var(--good-soft); color:var(--ink); border-radius:var(--radius); padding:8px 10px; white-space:pre-line; }
-    .rv-sugg b { color:var(--good); }
-    .rv-actions { display:flex; gap:6px; justify-content:flex-end; align-items:center; font-size:12px; color:var(--ink-3); }
 
     /* ===== 1180px 미만: 서랍과 '내 글 기억'은 위에 겹쳐 열리고, 한 번에 하나만 ===== */
     @media (max-width: 1179px) {
@@ -520,34 +371,24 @@
       .doc-title { font-size:24px !important; }
       .modal { padding:0; }
       .modal .box { min-height:100%; border-radius:0; border:0; padding:16px 14px 24px; }
-      .lib .grid { grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
-      .th-opt { flex-wrap:wrap; }
-      .tq-row { flex-wrap:wrap; }
-      .tq-row .t { flex-basis:100%; }
-      .actions { flex-wrap:wrap; }
-      .rv-structure { grid-template-columns:1fr; }
-      .rv-box + .rv-box { border-left:0; padding-left:0; border-top:1px solid var(--line); }
       /* 손가락으로 누르기 쉽게 (40px 안팎) */
       .ico-btn { width:38px; height:38px; }
       .btn-xs { min-height:36px; padding-left:12px; padding-right:12px; }
       .rail-item { padding:10px 8px; }
-      .news-item { padding:10px 8px; }
       .mem-act { padding:6px 0; }
-      .cal-nav button { min-width:36px; min-height:32px; }
-      .cal .d { padding:7px 0; }
       #toast { bottom:16px; }
     }
   </style>
 </head>
-<body class="no-review">
+<body>
 
   <!-- 상단 바: ☰ 서랍 · 메모|본문 · 내 글 기억 / 네이버용 복사 / ⋯ -->
   <header class="topbar">
     <div class="tb-left">
-      <button class="ico-btn" id="btn-left" onclick="toggleLeft()" aria-label="초안 · 뉴스 · 설정" aria-expanded="false" aria-controls="left-rail" title="초안 · 뉴스 · 설정">
+      <button class="ico-btn" id="btn-left" onclick="toggleLeft()" aria-label="초안 · 설정" aria-expanded="false" aria-controls="left-rail" title="초안 · 설정">
         <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg>
       </button>
-      <button class="doc-crumb" onclick="toggleLeft()" title="초안 · 뉴스 · 설정 열기" tabindex="-1">
+      <button class="doc-crumb" onclick="toggleLeft()" title="초안 · 설정 열기" tabindex="-1">
         <strong>Insight Studio</strong><span id="logo-blog" class="crumb-blog"></span>
         <span id="db-status" class="doc-status">이 브라우저에 저장</span>
       </button>
@@ -567,7 +408,7 @@
         <span class="full">네이버용 복사</span>
       </button>
       <div class="more-wrap">
-        <button class="ico-btn" id="btn-more" onclick="toggleMore()" aria-label="더 보기" aria-haspopup="menu" aria-expanded="false" aria-controls="more-pop" title="미리보기 · 스레드 · 설정">
+        <button class="ico-btn" id="btn-more" onclick="toggleMore()" aria-label="더 보기" aria-haspopup="menu" aria-expanded="false" aria-controls="more-pop" title="미리보기 · 발행 완료 · 네이버 글쓰기">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
         </button>
         <div class="popover hidden" id="more-pop" role="menu" aria-label="더 보기">
@@ -576,17 +417,9 @@
             <span id="pop-preview-t">미리보기</span><kbd>Ctrl+Shift+P</kbd>
           </button>
           <div class="pop-sep"></div>
-          <button class="pop-item" role="menuitem" onclick="closeMore(); openThreads()" title="블로그 발행 후, 스레드에 올릴 짧은 글을 만듭니다">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            스레드용 만들기
-          </button>
-          <button class="pop-item" role="menuitem" onclick="closeMore(); openThreadsQueue()" title="지난 글 목록에서 골라 스레드용으로 만들고, 올린 글을 표시">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-            지난 글 스레드
-          </button>
-          <button class="pop-item" role="menuitem" onclick="closeMore(); openThreadsStats()" title="스레드 조회·좋아요·링크 클릭을 매일 자동으로 모은 숫자">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-            스레드 성과
+          <button class="pop-item" role="menuitem" id="pop-publish" onclick="onPublishMenu()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            <span id="pop-publish-t">발행 완료 처리</span>
           </button>
           <a class="pop-item" role="menuitem" id="link-postwrite" href="https://blog.naver.com/" target="_blank" rel="noopener noreferrer" onclick="closeMore()" title="네이버 블로그 글쓰기 창 열기">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
@@ -596,46 +429,33 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
             건의하기
           </button>
-          <div class="pop-sep"></div>
-          <button class="pop-item" role="menuitem" onclick="closeMore(); toggleTheme()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-            라이트 / 다크 전환
-          </button>
         </div>
       </div>
     </div>
   </header>
 
+  <!-- [네이버용 복사] 뒤: 조용한 마감 한 줄 (메모·본문 어디를 보고 있어도 보이게 상단 바 바로 아래) -->
+  <div id="publish-bar" class="pub-bar hidden" role="region" aria-label="발행 마감">
+    <span>네이버에 발행하셨나요?</span>
+    <button class="btn-sec btn-xs" onclick="openPublish()">발행 완료 ✓</button>
+    <button class="ico-btn" onclick="hidePublishBar()" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+  </div>
+
   <div class="shell">
     <div class="scrim" id="scrim" onclick="closeOverlays()"></div>
 
-    <!-- 왼쪽 통합 서랍: 초안 · 달력/뉴스 · 작업 키 · 테마 (기본 닫힘) -->
-    <aside class="left-rail" id="left-rail" aria-label="초안 · 뉴스 · 설정">
+    <!-- 왼쪽 통합 서랍: 초안(작성 중 · 발행 완료) · 작업 키 · 테마 (기본 닫힘) -->
+    <aside class="left-rail" id="left-rail" aria-label="초안 · 설정">
       <div class="left-inner">
         <section class="rail-sec">
           <div class="rail-h"><span>초안</span><button class="rail-add" onclick="newDraft()" title="새 초안 시작">+ 새 글</button></div>
+          <div id="draft-banner"></div>
           <div id="draft-list"><div class="rail-empty">작업 키를 설정하면 초안 목록이 보입니다</div></div>
+          <div id="pub-sec" class="hidden">
+            <button class="rail-sub" id="pub-toggle" onclick="togglePublishedList()" aria-expanded="false" aria-controls="draft-pub-list"><span id="pub-toggle-t">발행 완료</span><span class="chev" aria-hidden="true">▸</span></button>
+            <div id="draft-pub-list"></div>
+          </div>
           <button onclick="openDraftManager()" id="btn-archive" class="rail-link" disabled title="저장된 초안을 열거나 삭제합니다">초안 정리</button>
-        </section>
-
-        <section class="rail-sec">
-          <div class="cal-head">
-            <span class="h2" id="cal-title">-</span>
-            <span class="cal-nav"><button onclick="moveCalMonth(-1)" title="이전 달" aria-label="이전 달">‹</button><button onclick="moveCalMonth(1)" title="다음 달" aria-label="다음 달">›</button></span>
-          </div>
-          <div class="cal" id="calendar"></div>
-        </section>
-
-        <section class="rail-sec">
-          <div class="rail-h"><span id="news-date-label">뉴스</span></div>
-          <div class="tabs">
-            <button onclick="switchSector('stock')" id="tab-stock" class="tab on" aria-pressed="true">증시</button>
-            <button onclick="switchSector('crypto')" id="tab-crypto" class="tab" aria-pressed="false">가상자산</button>
-            <button onclick="switchSector('realestate')" id="tab-realestate" class="tab" aria-pressed="false">부동산</button>
-            <button onclick="switchSector('ai')" id="tab-ai" class="tab" aria-pressed="false">AI</button>
-          </div>
-          <div id="news-themes" class="themes hidden"></div>
-          <div id="news-list-container"><div class="empty">오늘 뉴스를 불러오는 중…</div></div>
         </section>
 
         <div class="rail-foot">
@@ -644,7 +464,7 @@
             <span class="kb-t">작업 키 넣기</span>
           </button>
           <a id="link-studio-main" class="rail-link hidden" href="?studio=main" title="운영자용: 이 브라우저를 내 환경으로 되돌립니다">내 화면으로 ↩</a>
-          <button onclick="toggleTheme()" id="theme-toggle-btn" class="ico-btn" aria-label="밝게·어둡게 바꾸기" title="라이트/다크 전환">
+          <button onclick="toggleTheme()" id="theme-toggle-btn" class="ico-btn" aria-label="밝게·어둡게 바꾸기" title="라이트 / 다크 전환">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
         </div>
@@ -654,18 +474,6 @@
     <!-- 가운데: 종이 한 장 (메모 | 본문 전환) -->
     <main class="canvas-col" id="canvas">
       <div class="page">
-        <div id="selected-news-box" class="newscard hidden">
-          <div class="top">
-            <span id="ref-news-sector" class="chip">섹터</span>
-            <button onclick="closeNewsPreview()" class="link">닫기 ✕</button>
-          </div>
-          <div id="ref-news-title-wrapper"></div>
-          <dl class="kv" id="ref-news-summary"></dl>
-          <div class="row" style="margin-top:14px" id="ref-news-actions"></div>
-        </div>
-
-        <div id="attached-news" class="attached hidden"></div>
-
         <div class="title-wrap">
           <textarea id="draft-title" class="doc-title" rows="1" aria-label="글 제목" placeholder="제목 없는 글" oninput="onTitleInput()" onkeydown="onTitleKeys(event)"></textarea>
           <div class="title-tools">
@@ -676,7 +484,7 @@
           </div>
         </div>
 
-        <!-- 초안 만드는 중 (20~40초): 단계 안내 + 취소 -->
+        <!-- 초안 만드는 중: 단계 안내 + 취소 -->
         <div id="gen-progress" class="gen hidden" role="status" aria-live="polite">
           <div class="gen-steps">
             <span data-step="1">1/3 관련 글 확인</span><i aria-hidden="true">→</i>
@@ -685,7 +493,7 @@
           </div>
           <div class="gen-row">
             <span class="mono" id="gen-elapsed">0초</span>
-            <span class="sp">보통 20~40초 걸립니다. 단계는 대략적인 안내입니다.</span>
+            <span class="sp">보통 20~40초, 긴 메모는 1분 넘게 걸릴 수 있습니다. 단계는 대략적인 안내입니다.</span>
             <button class="btn-sec btn-xs" id="btn-gen-cancel" onclick="cancelRefine()">취소</button>
           </div>
           <div class="gen-bar"><i id="gen-fill"></i></div>
@@ -698,13 +506,12 @@
             <button onclick="runThreeStageRefiner()" id="btn-refine" class="memo-action">내 문체로 초안 만들기 →</button>
           </div>
           <textarea id="draft-memo" class="doc-body memo" aria-label="메모" oninput="handleDraftInput()"
-            placeholder="뉴스를 보고 떠오른 생각을 편하게 적어 주세요. 글의 내용은 이 메모에서만 나옵니다.&#10;꼭 넣을 해시태그가 있으면 #금리 #재개발 처럼 함께 적어 주세요."></textarea>
+            placeholder="떠오른 생각을 편하게 적어 주세요. 글의 내용은 이 메모에서만 나옵니다.&#10;꼭 넣을 해시태그가 있으면 #금리 #재개발 처럼 함께 적어 주세요."></textarea>
         </section>
 
         <!-- 2단계: 본문 -->
         <section id="view-body" class="hidden" role="tabpanel" aria-labelledby="st-body">
           <div id="draft-meta" class="meta hidden"></div>
-
           <div class="fmt-strip" id="fmt-bar">
             <div class="f-tools">
               <button class="f-btn" onclick="fmtWrap('**')" title="선택한 문장을 굵게 (Ctrl+B)" aria-label="굵게"><b>B</b></button>
@@ -712,8 +519,7 @@
               <button class="f-btn" onclick="fmtHeading()" title="커서가 있는 줄을 소제목으로 (Ctrl+Shift+2)">소제목</button>
               <button class="f-btn" onclick="fmtDivider()" title="커서 아래에 가운데 구분선">구분선</button>
               <span class="f-div"></span>
-              <button class="f-btn" id="btn-img" onclick="toggleImgPop()" aria-haspopup="menu" aria-expanded="false" aria-controls="img-pop" title="커서 아래에 이미지 자리 표시 (짤·사진·도표)">이미지</button>
-              <button class="f-btn" onclick="openLibrary('')" title="예전 글에 썼던 짤을 골라 복사">짤</button>
+              <button class="f-btn" id="btn-img" onclick="toggleImgPop()" aria-haspopup="menu" aria-expanded="false" aria-controls="img-pop" title="커서 아래에 이미지 자리 표시 (사진·도표)">이미지</button>
               <button class="f-btn on hidden" id="btn-preview" onclick="togglePreview()" title="미리보기 끄기 (Ctrl+Shift+P)">편집으로</button>
             </div>
             <div class="f-right">
@@ -727,12 +533,6 @@
             placeholder="[내 문체로 초안 만들기]를 누르면 메모를 내 블로그 문체로 정리한 글이 여기에 나옵니다. 메모에 없는 내용은 [✍️ 보충 필요]로 표시되니 직접 채워 주세요.&#10;&#10;서식: ==형광펜==  **굵게**  ## 소제목  --- 구분선  관련글 : [제목](주소)"></textarea>
           <div id="body-preview" class="doc-preview nv hidden"></div>
           <div id="img-slots" class="slots hidden"></div>
-
-          <div class="actions review-row">
-            <button id="btn-review" onclick="runReview()" class="btn-sec">첨삭 받기</button>
-            <span id="review-summary" class="sp">논리·구조, 내 문체, 가독성을 봅니다.</span>
-          </div>
-          <div id="review-panel" class="hidden" style="display:flex;flex-direction:column;gap:10px;margin-top:12px"></div>
         </section>
       </div>
     </main>
@@ -771,10 +571,6 @@
 
   <!-- [이미지] 자리 고르기 -->
   <div id="img-pop" class="popover pop-fixed hidden" role="menu" aria-label="이미지 자리">
-    <button class="pop-item" role="menuitem" onclick="fmtImageSlot('짤')">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
-      짤 자리
-    </button>
     <button class="pop-item" role="menuitem" onclick="fmtImageSlot('사진')">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
       사진 자리
@@ -783,65 +579,16 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
       도표 자리
     </button>
-    <div class="pop-sep"></div>
-    <button class="pop-item" role="menuitem" onclick="closeImgPop(); openLibrary('')">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-      짤 모음 열기
-    </button>
   </div>
 
-  <div id="lib-modal" class="modal lib hidden" role="dialog" aria-modal="true" aria-labelledby="lib-title" onclick="if (event.target === this) closeLibrary()">
+  <!-- 발행 완료 마감: 발행 주소는 선택 -->
+  <div id="pub-modal" class="modal pubm hidden" role="dialog" aria-modal="true" aria-labelledby="pub-title" onclick="if (event.target === this) closePublish()">
     <div class="box">
-      <h4><span id="lib-title">짤 모음 · 예전 글에 썼던 짤</span><button class="ico-btn m-close" onclick="closeLibrary()" aria-label="닫기" title="닫기 (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></h4>
-      <div class="search">
-        <input id="lib-q" aria-label="짤 검색" placeholder="설명으로 찾기 (예: 끝났다, 좌절, 고민) — 비워 두면 전체" oninput="renderMemes()">
-      </div>
-      <div class="status" id="lib-status"></div>
-      <div id="lib-grid"></div>
-    </div>
-  </div>
-
-  <div id="th-modal" class="modal thm hidden" role="dialog" aria-modal="true" aria-labelledby="th-title" onclick="if (event.target === this) closeThreads()">
-    <div class="box">
-      <h4><span id="th-title">스레드용 만들기</span><button class="ico-btn m-close" onclick="closeThreads()" aria-label="닫기" title="닫기 (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></h4>
-      <div class="status">형식·길이·말투를 고른 뒤 [만들기]를 누르면 만듭니다. 원문에 있는 숫자·대사·사실만 씁니다.</div>
-      <div class="th-src" id="th-src"></div>
-      <div class="th-row">
-        <input id="th-url" aria-label="블로그 글 주소" placeholder="발행한 블로그 글 주소 (https://blog.naver.com/...)" oninput="this.classList.remove('bad'); refreshThMark()">
-      </div>
-      <!-- 고른 뒤 [만들기]를 눌러야만 AI를 부름 (창을 열 때·고를 때는 부르지 않음) -->
-      <div class="th-opts">
-        <div class="th-opt"><span class="k">형식</span><div class="seg" id="th-format" onclick="segPick(event)">
-          <button data-v="hook_plus" title="1편에 핵심 하나를 보여 주고 독자에게 묻는 질문으로 끝내고, 2편에 블로그에서 볼 수 있는 것과 주소">이야기 1편 + 링크 1편</button><button data-v="hook3" title="2~3편으로 나눠 이어 올리고, 마지막 편에 블로그에서 볼 수 있는 것과 주소">3편 이내 타래</button></div></div>
-        <div class="th-opt"><span class="k">길이</span><div class="seg" id="th-len" onclick="segPick(event)">
-          <button data-v="short">짧게</button><button data-v="normal">보통</button><button data-v="long">길게</button></div></div>
-        <div class="th-opt"><span class="k">말투</span><div class="seg" id="th-tone" onclick="segPick(event)">
-          <button data-v="casual" title="친구에게 이야기하듯 (기본)">반말</button><button data-v="polite" title="편한 존댓말">존댓말</button></div></div>
-        <button class="btn" id="btn-th-make" onclick="makeThreads()">만들기</button>
-      </div>
-      <div class="status" id="th-status"></div>
-      <div id="th-posts"></div>
-      <div class="th-mark hidden" id="th-mark">
-        <span id="th-mark-text">스레드에 다 올리셨으면 표시해 두세요. "지난 글 스레드"와 내 글 기억에 ✓로 보입니다.</span>
-        <button class="btn btn-xs" id="btn-th-mark" onclick="markThreadsPosted()">스레드에 올렸어요 ✓</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="tq-modal" class="modal tqm hidden" role="dialog" aria-modal="true" aria-labelledby="tq-title" onclick="if (event.target === this) closeThreadsQueue()">
-    <div class="box">
-      <h4><span id="tq-title">지난 글 스레드 · 골라서 올리기</span><button class="ico-btn m-close" onclick="closeThreadsQueue()" aria-label="닫기" title="닫기 (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></h4>
-      <div class="status" id="tq-status"></div>
-      <div id="tq-today"></div>
-      <div id="tq-list"></div>
-    </div>
-  </div>
-
-  <div id="ts-modal" class="modal tsm hidden" role="dialog" aria-modal="true" aria-labelledby="ts-title" onclick="if (event.target === this) closeThreadsStats()">
-    <div class="box">
-      <h4><span id="ts-title">스레드 성과 · 매일 아침 자동으로 모은 숫자</span><button class="ico-btn m-close" onclick="closeThreadsStats()" aria-label="닫기" title="닫기 (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></h4>
-      <div class="status" id="ts-status"></div>
-      <div id="ts-body"></div>
+      <h4><span id="pub-title">발행 완료</span><button class="ico-btn m-close" onclick="closePublish()" aria-label="닫기" title="닫기 (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></h4>
+      <div class="status" id="pub-info">이 초안을 '발행 완료'로 옮기고 새 글을 시작합니다.</div>
+      <input id="pub-url" type="url" inputmode="url" aria-label="발행한 글 주소 (선택)" placeholder="발행한 글 주소 (선택, 비워 둬도 됩니다)" oninput="this.classList.remove('bad')" onkeydown="if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); confirmPublish(); }">
+      <div class="status" id="pub-status"></div>
+      <div class="pc-acts"><button class="btn-sec" onclick="closePublish()">취소</button><button class="btn" id="btn-pub-ok" onclick="confirmPublish()">완료</button></div>
     </div>
   </div>
 
@@ -879,8 +626,6 @@
   <script>
     // 환경(블로그)마다 서버가 따로: 주소 끝에 ?studio=tester 로 한 번 열면 이 브라우저가 기억 (?studio=main 으로 되돌림)
     const STUDIOS = { main: 'https://slack-second-brain.dloolb7.workers.dev/', tester: 'https://studio-tester.dloolb7.workers.dev/' };
-    // 첨삭 화면은 숨김(기능 정리 2026-12-01). 주소에 ?review=1 을 붙이면 이 창에서만 다시 보임
-    if (new URLSearchParams(location.search).get('review') === '1') document.body.classList.remove('no-review');
     const STUDIO = (() => {
       const q = new URLSearchParams(location.search).get('studio');
       try {
@@ -900,13 +645,7 @@
         : STUDIOS[STUDIO];
     })();
 
-    const SECTOR_KEYS = ['stock', 'crypto', 'realestate', 'ai'];
-    const SECTOR_NAMES = { stock: '증시', crypto: '가상자산', realestate: '부동산', ai: 'AI' };
-
-    let NEWS_DATA = { stock: [], crypto: [], realestate: [], ai: [] };
     let ARCHIVES_CACHE = [];
-    let currentSector = 'stock';
-    let selectedNews = null;
     let saveTimer = null;
     let toastTimer = null;
 
@@ -922,12 +661,14 @@
     function httpError(status, data) {
       const e = new Error((data && data.error) || `HTTP ${status}`);
       e.status = status;
+      if (data && data.code) e.code = data.code;
       return e;
     }
     function friendlyError(e, status) {
       const st = status || (e && e.status) || 0;
       const msg = typeof e === 'string' ? e : String((e && e.message) || '');
       if (e && e.name === 'AbortError') return '응답이 오지 않아 멈췄습니다. 잠시 뒤 다시 눌러 주세요.';
+      if (e && e.code === 'table_missing' && msg) return msg;   // 서버가 알려 준 준비 안 된 표 안내 (예: 건의하기)
       if (!st && ((e && e.name === 'TypeError') || /Failed to fetch|NetworkError|Load failed|network/i.test(msg))) return '인터넷 연결을 확인하고 다시 눌러 주세요.';
       if (st === 429) return '요청이 몰렸습니다. 1분 뒤 다시 눌러 주세요.';
       if (st >= 500) return '서버가 잠시 응답하지 않습니다. 잠시 뒤 다시 눌러 주세요.';
@@ -962,9 +703,8 @@
       if (r && document.contains(r) && r.offsetParent !== null) r.focus({ preventScroll: true });
     }
     const MODAL_CLOSE = {
-      'lib-modal': () => closeLibrary(), 'th-modal': () => closeThreads(), 'tq-modal': () => closeThreadsQueue(),
-      'ts-modal': () => closeThreadsStats(), 'pc-modal': () => closePrecheck(), 'fb-modal': () => closeFeedback(),
-      'draft-modal': () => closeDraftManager()
+      'pc-modal': () => closePrecheck(), 'fb-modal': () => closeFeedback(),
+      'draft-modal': () => closeDraftManager(), 'pub-modal': () => closePublish()
     };
     const openModals = () => MODAL_ORDER.filter(id => !document.getElementById(id).classList.contains('hidden'));
     document.addEventListener('keydown', (e) => {
@@ -986,7 +726,7 @@
     });
 
     // ---------- 문자열 안전 처리 헬퍼 ----------
-    // 외부 데이터(뉴스 제목, AI 응답, DB 값)를 innerHTML에 넣기 전에 반드시 이스케이프
+    // 외부 데이터(글 제목, AI 응답, DB 값)를 innerHTML에 넣기 전에 반드시 이스케이프
     function escapeHtml(value) {
       return String(value ?? '')
         .replace(/&/g, '&amp;')
@@ -1011,21 +751,6 @@
       } catch (e) {
         return '#';
       }
-    }
-
-    // 브리핑 문장 속 [제목](링크), **굵게** 를 안전하게 HTML로 (먼저 이스케이프한 뒤 변환)
-    function inlineMarkdown(text) {
-      return escapeHtml(text)
-        .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, url) => {
-          const href = safeUrl(url.replace(/&amp;/g, '&'));
-          return href === '#' ? label : `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
-        })
-        .replace(/\*\*([^*]+)\*\*/g, '$1');
-    }
-
-    // 과거 브리핑에 남아 있는 "[제목](None)" 링크를 "[제목]"으로 정리
-    function stripBrokenLinks(text) {
-      return String(text || '').replace(/\]\((?:None|null|undefined)?\)/g, ']');
     }
 
     function toggleTheme() {
@@ -1066,28 +791,15 @@
         if (!response.ok) throw httpError(response.status);
         const data = await response.json();
         applyProfile(data.profile);
-        loadThreadsQueue();
 
-        // 1. 가장 최근 뉴스 + 달력
-        currentNewsDate = data.news_date || null;
-        if (data.briefing || data.news) {
-          parseAndSetNewsData(data.news, data.briefing, data.items);
-          NEWS_THEMES = data.themes || null;
-          stampNewsDate(currentNewsDate);
-        }
-        switchSector(currentSector);
-        if (currentNewsDate) calMonth = currentNewsDate.slice(0, 7);
-        updateNewsDateLabel();
-        renderCalendar();
-        loadNewsDates();
-
-        // 3. 아카이브 캐시 저장
+        // 내 글 목록 (이미 발행된 초안 찾기에도 씀)
         if (data.archives && Array.isArray(data.archives)) {
           ARCHIVES_CACHE = data.archives.map(item => ({
             id: item.id,
             // 네이버 실제 발행일 (못 받으면 DB로 가져온 날)
             date: item.published || formatKstDate(item.created_at),
             title: decodeEntities(item.title || '제목 없음'),
+            key: draftTitleKey(decodeEntities(item.title)),
             summary: decodeEntities(item.summary || '📌 핵심 관점 요약 없음'),
             tags: Array.isArray(item.tags) && item.tags.length ? item.tags : ['#블로그아카이브'],
             link: item.source_url || '',
@@ -1096,358 +808,20 @@
           if (ARCHIVES_CACHE.length) document.getElementById('archive-search').placeholder = `내 글 ${ARCHIVES_CACHE.length}편에서 찾기…`;
           renderMemory();
           loadAllDigests();
+          renderDraftBanner();
         } else {
           document.getElementById('archive-list-container').innerHTML = '<div class="empty">아직 가져온 내 글이 없습니다.</div>';
         }
       } catch (err) {
         console.warn('초기 데이터 로딩 에러:', err);
         const fail = '<div class="empty">불러오지 못했습니다.<br><button class="link" onclick="location.reload()">다시 불러오기</button></div>';
-        if (!SECTOR_KEYS.some(k => (NEWS_DATA[k] || []).length)) document.getElementById('news-list-container').innerHTML = fail;
         if (!ARCHIVES_CACHE.length) document.getElementById('archive-list-container').innerHTML = fail;
-        showToast(`⚠️ 뉴스와 내 글을 불러오지 못했습니다. ${friendlyError(err)}`);
-      }
-    }
-
-    // 브리핑 블록의 "헤더 한 줄"만 보고 섹터를 판별한다.
-    // (이전에는 블록 본문 전체에서 키워드를 찾아, 본문에 "증시" 등이 나오면 다른 섹터로 잘못 분류됨)
-    function detectSectorFromHeader(headerLine) {
-      const h = headerLine || '';
-      if (h.includes('🪙') || h.includes('가상자산') || h.includes('비트코인')) return 'crypto';
-      if (h.includes('🏢') || h.includes('부동산')) return 'realestate';
-      if (h.includes('🤖') || /\bAI\b/.test(h) || h.includes('보안')) return 'ai';
-      if (h.includes('📈') || h.includes('증시')) return 'stock';
-      return null;
-    }
-
-    function parseBriefing(briefingText) {
-      const result = { stock: [], crypto: [], realestate: [], ai: [] };
-      const sectorBlocks = briefingText.split(/^###\s*/m);
-
-      sectorBlocks.forEach(block => {
-        const headerLine = block.split('\n')[0];
-        const targetSector = detectSectorFromHeader(headerLine);
-        if (!targetSector) return;
-
-        const sectorName = SECTOR_NAMES[targetSector];
-        const items = block.split(/(?=\d+\.\s*📰)/).filter(b => b.includes('**뉴스 제목**'));
-
-        const parsed = items.map(itemStr => {
-          const titleMatch = itemStr.match(/\[(.*?)\]\((.*?)\)/);
-          const summaryMatch = itemStr.match(/📌\s*\*\*핵심 요약\*\*:\s*([^\n]+)/);
-          const ideaMatch = itemStr.match(/💡\s*\*\*글감 제안[^\*]*\*\*:\s*([\s\S]*?)(?=\n\d+\.|\n-|\n$|$)/);
-
-          return {
-            sector: sectorName,
-            title: titleMatch ? titleMatch[1].trim() : '뉴스 제목',
-            link: titleMatch ? titleMatch[2].trim() : '#',
-            summary: summaryMatch ? summaryMatch[1].trim() : '요약 정보 없음',
-            idea: ideaMatch ? stripBrokenLinks(ideaMatch[1].trim()) : '',
-            keywords: [sectorName, 'AI요약']
-          };
-        });
-
-        // 같은 섹터 헤더가 두 번 나오더라도 덮어쓰지 않고 이어 붙임
-        result[targetSector] = result[targetSector].concat(parsed);
-      });
-
-      SECTOR_KEYS.forEach(s => {
-        result[s] = result[s].map((item, idx) => ({ ...item, id: `${s}_${idx}` }));
-      });
-      return result;
-    }
-
-    function parseRawNews(rawNews) {
-      const result = { stock: [], crypto: [], realestate: [], ai: [] };
-      if (!rawNews) return result;
-
-      const parseSection = (text, sectorKey) => {
-        if (!text) return [];
-        const sectorName = SECTOR_NAMES[sectorKey];
-        const rawItems = text.split(/(?=•\s*제목:)/).filter(b => b.includes('제목:'));
-        return rawItems.map((raw, idx) => {
-          const titleMatch = raw.match(/•\s*제목:\s*([^\n]+)/);
-          const linkMatch = raw.match(/링크:\s*([^\n]+)/);
-          const summaryMatch = raw.match(/요약:\s*([\s\S]+)/);
-
-          const rawTitle = titleMatch ? titleMatch[1].trim() : '뉴스 제목';
-          const title = rawTitle.replace(/\s*-\s*[^-]+$/, '').trim();
-          const sourceMatch = rawTitle.match(/\s-\s([^-]+)$/);
-          const link = linkMatch ? linkMatch[1].trim() : '#';
-          let summary = summaryMatch ? summaryMatch[1].trim() : raw;
-          summary = summary.replace(/^•\s*제목:[^\n]+\n?/, '').replace(/링크:[^\n]+\n?/, '').replace(/요약:\s*/, '').trim();
-
-          return {
-            id: `${sectorKey}_raw_${idx}`,
-            sector: sectorName,
-            title,
-            link,
-            source: sourceMatch ? sourceMatch[1].trim() : '',
-            // 구글 뉴스 RSS 요약은 대개 "제목 + 언론사"라 제목과 같으면 비운다
-            summary: titleKey(summary).startsWith(titleKey(title).slice(0, 20)) ? '' : summary.slice(0, 150),
-            idea: '',
-            keywords: [sectorName, '실시간뉴스']
-          };
-        });
-      };
-
-      result.stock = parseSection(rawNews['증시'], 'stock');
-      result.crypto = parseSection(rawNews['가상자산'] || rawNews['비트코인/이더리움'], 'crypto');
-      result.realestate = parseSection(rawNews['부동산'], 'realestate');
-      result.ai = parseSection(rawNews['AI'], 'ai');
-      return result;
-    }
-
-    // 제목 비교용 정규화 (브리핑 기사와 원본 헤드라인 중복 판별)
-    function titleKey(t) {
-      return String(t || '').replace(/\s*-\s*[^-]+$/, '').replace(/[^0-9A-Za-z가-힣]/g, '').toLowerCase();
-    }
-
-    // 섹터별 목록 (최대 10개, 하나의 목록)
-    //  - items: 파이프라인이 기사마다 만든 요약·글감 제안 (없던 날은 RSS 원문으로 대체)
-    //  - briefing: AI가 고른 기사 3개의 핵심 요약·글감 제안(과거 글 연결 포함) → 해당 기사에 덮어쓰고 맨 위로
-    const ITEM_SECTOR_KEYS = { stock: '증시', crypto: '가상자산', realestate: '부동산', ai: 'AI' };
-    function parseAndSetNewsData(rawNews, briefingText, items) {
-      const fromBriefing = briefingText ? parseBriefing(briefingText) : null;
-      const fromRaw = parseRawNews(rawNews);
-      SECTOR_KEYS.forEach(s => {
-        const fromItems = items && Array.isArray(items[ITEM_SECTOR_KEYS[s]])
-          ? items[ITEM_SECTOR_KEYS[s]].map((it, idx) => ({
-              id: `${s}_item_${idx}`, sector: SECTOR_NAMES[s], title: String(it.title || ''), link: String(it.link || '#'),
-              source: String(it.source || ''), subtopic: String(it.subtopic || ''), summary: String(it.summary || ''), idea: String(it.idea || '')
-            }))
-          : null;
-        const base = (fromItems && fromItems.length ? fromItems : fromRaw[s]).map(it => ({ ...it, kind: 'headline' }));
-        const brief = fromBriefing ? fromBriefing[s] : [];
-        const top = [];
-        brief.forEach(b => {
-          const i = base.findIndex(x => (b.link && x.link === b.link) || titleKey(x.title) === titleKey(b.title));
-          if (i < 0) { top.push({ ...b, kind: 'brief', source: '' }); return; }
-          const [hit] = base.splice(i, 1);
-          top.push({ ...hit, summary: b.summary || hit.summary, idea: b.idea || hit.idea, kind: 'brief' });
-        });
-        NEWS_DATA[s] = top.concat(base).slice(0, Math.max(10, top.length));
-      });
-    }
-
-    // 오늘의 테마: 파이프라인이 내 최근 글 키워드 + 그날 헤드라인으로 정한 섹터별 추가 검색 주제
-    let NEWS_THEMES = null;
-    function renderNewsThemes(sector) {
-      const el = document.getElementById('news-themes');
-      const list = (NEWS_THEMES && NEWS_THEMES[ITEM_SECTOR_KEYS[sector]]) || [];
-      el.classList.toggle('hidden', !list.length);
-      if (!list.length) return;
-      el.innerHTML = '<span class="tl">오늘의 테마</span>' + list.map(t =>
-        `<span class="th" title="${escapeHtml((t.source === 'pinned' ? '고정 테마' : '자동 선택') + (t.reason ? ' · ' + t.reason : '') + ' · 검색어: ' + (t.query || ''))}">${escapeHtml(t.name)}</span>`).join('');
-    }
-
-    function switchSector(sector) {
-      currentSector = sector;
-      SECTOR_KEYS.forEach(s => {
-        const btn = document.getElementById(`tab-${s}`);
-        if (btn) { btn.className = s === sector ? 'tab on' : 'tab'; btn.setAttribute('aria-pressed', String(s === sector)); }
-      });
-
-      renderNewsThemes(sector);
-      const container = document.getElementById('news-list-container');
-      if (!container) return;
-      container.innerHTML = '';
-
-      const list = NEWS_DATA[sector] || [];
-      if (list.length === 0) {
-        container.innerHTML = SECTOR_KEYS.some(k => (NEWS_DATA[k] || []).length)
-          ? '<div class="empty">이 섹터의 뉴스가 없습니다.</div>'
-          : '<div class="empty">이 날짜에는 뉴스가 없습니다.<br>달력에서 점이 있는 날을 눌러 보세요.</div>';
-        return;
-      }
-
-      list.forEach((item, i) => {
-        const row = document.createElement('div');
-        const isOn = previewNewsItem && previewNewsItem.id === item.id;
-        row.className = `news-item${isOn ? ' on' : ''}`;
-        row.onclick = () => previewNews(item);
-        row.tabIndex = 0;
-        row.setAttribute('role', 'button');
-        row.onkeydown = (e) => { if (e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); previewNews(item); } };
-        row.innerHTML = `
-          <span class="no">${String(i + 1).padStart(2, '0')}</span>
-          <div>
-            <div class="t">${escapeHtml(item.title)}</div>
-            ${item.source || item.subtopic ? `<div class="m">${escapeHtml([item.source, item.subtopic].filter(Boolean).join(' · '))}</div>` : ''}
-          </div>
-          ${naverNewsUrl(item) ? `<a class="nv-go" href="${escapeHtml(naverNewsUrl(item))}" target="_blank" rel="noopener noreferrer" title="네이버 뉴스에서 보기" onclick="event.stopPropagation()">↗</a>` : ''}`;
-        container.appendChild(row);
-      });
-    }
-
-    // ---------- 뉴스 카드: 미리보기 → "이 뉴스로 글쓰기"로 초안에 연결 ----------
-    let previewNewsItem = null;
-
-    function isAttached(item) {
-      return !!(selectedNews && item && (selectedNews.link && selectedNews.link === item.link || selectedNews.title === item.title));
-    }
-
-    // 네이버 뉴스에서 같은 기사 찾기 (저장된 '원문'은 구글 뉴스를 거쳐 가는 주소라 바로 열리지 않을 때가 많음)
-    function naverNewsUrl(item) {
-      const t = String(item && item.title || '').replace(/\s+[-|]\s+[^-|]{1,30}$/, '').trim();
-      return t ? `https://search.naver.com/search.naver?where=news&query=${encodeURIComponent(t)}` : '';
-    }
-    function previewNews(item) {
-      previewNewsItem = item;
-      // 좁은 화면에서는 겹쳐 열린 서랍을 닫아 종이 위 뉴스 카드가 보이게
-      if (isNarrow()) setLeftOpen(false);
-      switchSector(currentSector);
-      renderNewsCard();
-      renderMemory();
-      document.getElementById('selected-news-box').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    }
-
-    function closeNewsPreview() {
-      previewNewsItem = null;
-      document.getElementById('selected-news-box').classList.add('hidden');
-      switchSector(currentSector);
-      renderAttachedNews();
-      renderMemory();
-    }
-
-    function renderNewsCard() {
-      const item = previewNewsItem;
-      const box = document.getElementById('selected-news-box');
-      if (!item) { box.classList.add('hidden'); return; }
-      box.classList.remove('hidden');
-      document.getElementById('ref-news-sector').textContent = `${item.sector}${item.date ? ' · ' + item.date.slice(5).replace('-', '.') : ''}`;
-
-      const href = safeUrl(item.link);
-      document.getElementById('ref-news-title-wrapper').innerHTML = `<h3>${escapeHtml(item.title)}</h3>`;
-
-      document.getElementById('ref-news-summary').innerHTML =
-        (item.summary ? `<dt>요약</dt><dd>${escapeHtml(item.summary)}</dd>` : '') +
-        (item.idea ? `<dt>글감 제안</dt><dd>${inlineMarkdown(item.idea)}</dd>` : '') +
-        (!item.summary && !item.idea ? `<dt>요약</dt><dd class="muted">이 날짜에는 요약이 없습니다. 원문을 확인해 주세요.</dd>` : '');
-
-      const attached = isAttached(item);
-      document.getElementById('ref-news-actions').innerHTML =
-        (attached
-          ? `<button class="btn-sec" onclick="clearSelectedNews()">글 참고 해제</button><span class="muted">이 뉴스를 참고해 글을 쓰는 중</span>`
-          : `<button class="btn" onclick="attachPreviewNews()">이 뉴스로 글쓰기</button>`) +
-        (naverNewsUrl(item) ? `<a class="btn-sec" href="${escapeHtml(naverNewsUrl(item))}" target="_blank" rel="noopener noreferrer" title="네이버 뉴스에서 이 기사 제목으로 찾기">네이버 뉴스에서 보기 ↗</a>` : '') +
-        (href !== '#' ? `<a class="link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" title="저장된 원래 주소 (구글 뉴스를 거쳐 갑니다)">원문 ↗</a>` : '');
-      renderAttachedNews();
-    }
-
-    function attachPreviewNews() {
-      if (!previewNewsItem) return;
-      selectNewsCard(previewNewsItem);
-      setStage('memo');
-      const memo = document.getElementById('draft-memo');
-      if (!memo.value.trim()) memo.focus();
-      showToast('이 뉴스를 참고해 초안을 만듭니다.');
-    }
-
-    // 초안에 연결된 뉴스 (생성 프롬프트와 DB 저장에 쓰임)
-    function selectNewsCard(item, silent = false) {
-      selectedNews = item;
-      renderNewsCard();
-      renderAttachedNews();
-      if (!silent) scheduleDbSave();
-    }
-
-    function clearSelectedNews() {
-      selectedNews = null;
-      renderNewsCard();
-      renderAttachedNews();
-      scheduleDbSave();
-    }
-
-    // 카드를 닫았거나 다른 뉴스를 보고 있을 때, 지금 글에 연결된 뉴스를 제목 위에 한 줄로
-    function renderAttachedNews() {
-      const el = document.getElementById('attached-news');
-      const show = selectedNews && !(previewNewsItem && isAttached(previewNewsItem));
-      el.classList.toggle('hidden', !show);
-      if (show) el.innerHTML = `<span>참고 뉴스</span><b class="clamp2" style="flex:1">${escapeHtml(selectedNews.title)}</b><button class="link" onclick="clearSelectedNews()">해제 ✕</button>`;
-    }
-
-    // ---------- 달력 ----------
-    let NEWS_DATES = new Set();
-    let currentNewsDate = null;   // 지금 보고 있는 뉴스의 날짜 (KST, YYYY-MM-DD)
-    let calMonth = null;          // 'YYYY-MM'
-
-    function todayKst() { return formatKstDate(new Date().toISOString()); }
-
-    async function loadNewsDates() {
-      try {
-        const res = await fetch(WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'news_dates' }) });
-        const data = await res.json();
-        NEWS_DATES = new Set(data.dates || []);
-      } catch (e) { console.warn('news_dates 실패:', e); }
-      renderCalendar();
-    }
-
-    // 날짜가 달라도 뉴스 id가 겹치지 않도록 날짜를 붙인다
-    function stampNewsDate(date) {
-      if (!date) return;
-      SECTOR_KEYS.forEach(s => NEWS_DATA[s] = NEWS_DATA[s].map(it => ({ ...it, id: `${date}_${it.id}`, date })));
-    }
-
-    function moveCalMonth(delta) {
-      const [y, m] = (calMonth || todayKst().slice(0, 7)).split('-').map(Number);
-      const d = new Date(Date.UTC(y, m - 1 + delta, 1));
-      calMonth = d.toISOString().slice(0, 7);
-      renderCalendar();
-    }
-
-    function renderCalendar() {
-      const el = document.getElementById('calendar');
-      if (!calMonth) calMonth = todayKst().slice(0, 7);
-      const [y, m] = calMonth.split('-').map(Number);
-      document.getElementById('cal-title').textContent = `${y}년 ${m}월`;
-      const firstDow = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
-      const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
-      const today = todayKst();
-      let html = '일월화수목금토'.split('').map(d => `<div class="dow">${d}</div>`).join('');
-      html += '<div></div>'.repeat(firstDow);
-      for (let d = 1; d <= days; d++) {
-        const date = `${calMonth}-${String(d).padStart(2, '0')}`;
-        const cls = ['d', date === currentNewsDate ? 'sel' : '', date === today ? 'today' : ''].join(' ').trim();
-        html += NEWS_DATES.has(date)
-          ? `<button class="${cls}" onclick="selectNewsDate('${date}')" title="${date} 뉴스 보기">${d}</button>`
-          : `<div class="${cls}">${d}</div>`;
-      }
-      el.innerHTML = html;
-    }
-
-    function updateNewsDateLabel() {
-      const el = document.getElementById('news-date-label');
-      if (!currentNewsDate) { el.textContent = '뉴스'; return; }
-      const [y, m, d] = currentNewsDate.split('-').map(Number);
-      const dow = '일월화수목금토'[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-      el.textContent = `${m}월 ${d}일 (${dow}) 뉴스${currentNewsDate === todayKst() ? ' · 오늘' : ''}`;
-    }
-
-    async function selectNewsDate(date) {
-      if (date === currentNewsDate) return;
-      const prev = currentNewsDate;
-      currentNewsDate = date;
-      renderCalendar();
-      document.getElementById('news-list-container').innerHTML = '<div class="empty">불러오는 중…</div>';
-      try {
-        const res = await fetch(WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'news_by_date', date }) });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-        parseAndSetNewsData(data.news, data.briefing, data.items);
-          NEWS_THEMES = data.themes || null;
-        stampNewsDate(date);
-        updateNewsDateLabel();
-        switchSector(currentSector);
-      } catch (e) {
-        currentNewsDate = prev;
-        renderCalendar();
-        switchSector(currentSector);
-        showToast(`⚠️ 뉴스를 불러오지 못했습니다. ${friendlyError(e)}`);
+        showToast(`⚠️ 내 글을 불러오지 못했습니다. ${friendlyError(err)}`);
       }
     }
 
     // ---------- 우측: 내 글 기억 ----------
-    // 보여 주는 순서: 검색어 > [전체] > 미리보는 뉴스와 관련된 글 > 지금 쓰는 글과 관련된 글
+    // 보여 주는 순서: 검색어 > [전체] > 지금 쓰는 글과 관련된 글
     const DIGESTS = new Map();          // post id → {summary, keywords}
     let digestsUnavailable = false;
     const relatedByText = new Map();    // 질의 텍스트 → [{id, similarity}] | null(실패)
@@ -1473,7 +847,7 @@
         // 30자 미만이거나 마지막 조회와 거의 같으면 건너뜀
         if (text.length < 30 || Math.abs(text.length - draftRelatedText.length) < 40 && text.slice(0, 60) === draftRelatedText.slice(0, 60)) return;
         draftRelatedText = text;
-        if (!previewNewsItem && !document.getElementById('archive-search').value.trim() && !memShowAll) renderMemory();
+        if (!document.getElementById('archive-search').value.trim() && !memShowAll) renderMemory();
       }, 5000);
     }
 
@@ -1543,10 +917,7 @@
       }
 
       let text = '', label = '';
-      if (previewNewsItem) {
-        text = `${previewNewsItem.title}\n${previewNewsItem.summary || ''}`;
-        label = '<span><b>이 뉴스와 관련된 내 글</b></span>';
-      } else if (draftContextText().length >= 30) {
+      if (draftContextText().length >= 30) {
         text = draftRelatedText || draftContextText();
         draftRelatedText = text;
         label = '<span><b>지금 쓰는 글과 관련된 내 글</b></span><span class="muted">쓰는 내용에 따라 바뀜</span>';
@@ -1554,7 +925,7 @@
       if (!text) {
         setMemMode('');
         lastMemIds = [];
-        container.innerHTML = '<div class="empty">뉴스를 고르거나 메모를 쓰면<br>관련된 내 과거 글이 여기에 나옵니다.</div>';
+        container.innerHTML = '<div class="empty">메모를 쓰면<br>관련된 내 과거 글이 여기에 나옵니다.</div>';
         return;
       }
       setMemMode(label);
@@ -1582,10 +953,9 @@
             <button class="mem-t" onclick="openReader(${id})">${escapeHtml(a.title)}</button>
             <span class="mem-d">${escapeHtml(a.date.replace(/-/g, '.'))}</span>
           </div>
-          ${threadsBadge(id) ? `<div>${threadsBadge(id)}</div>` : ''}
           ${sum ? `<p class="mem-s">${sum}</p>` : ''}
           ${d && d.keywords.length ? `<div class="mem-kw">${d.keywords.map(k => `<span class="tag">${escapeHtml(k)}</span>`).join('')}</div>` : ''}
-          <div class="mem-acts"><button class="mem-act" onclick="openReader(${id})">전문 보기</button>${a.link ? `<button class="mem-act primary" onclick="copyPostLink(${id})" title="관련글 줄을 복사합니다. 스튜디오 본문에는 [제목](주소) 표시로, 네이버 글쓰기에는 가운데 정렬 링크로 붙습니다">${ICON_LINK}링크 복사</button>` : ''}${a.link ? `<a class="mem-act" href="${escapeHtml(safeUrl(a.link))}" target="_blank" rel="noopener noreferrer">네이버 ↗</a>` : ''}${a.link ? `<button class="mem-act" onclick="openThreadsForPost(${id})" title="이 글을 스레드용 게시물로 만들기">스레드용</button>` : ''}</div>
+          <div class="mem-acts"><button class="mem-act" onclick="openReader(${id})">전문 보기</button>${a.link ? `<button class="mem-act primary" onclick="copyPostLink(${id})" title="관련글 줄을 복사합니다. 스튜디오 본문에는 [제목](주소) 표시로, 네이버 글쓰기에는 가운데 정렬 링크로 붙습니다">${ICON_LINK}링크 복사</button>` : ''}${a.link ? `<a class="mem-act" href="${escapeHtml(safeUrl(a.link))}" target="_blank" rel="noopener noreferrer">네이버 ↗</a>` : ''}</div>
         </article>`;
       }).join('');
       // 화면에 보이는 앞쪽 글부터 요약 요청
@@ -1813,21 +1183,19 @@
       }
       insertBlock('---');
     }
-    // [이미지] 팝오버: 짤 / 사진 / 도표 자리. 넣은 뒤 설명 부분을 선택해 두어 바로 고쳐 쓰게
-    const IMG_SLOT_HINT = { '짤': '어떤 짤인지 적어 주세요', '사진': '어떤 사진인지 적어 주세요', '도표': '어떤 표·그래프인지 적어 주세요' };
-    function fmtImageSlot(kind = '짤') {
+    // [이미지] 팝오버: 사진 / 도표 자리. 넣은 뒤 설명 부분을 선택해 두어 바로 고쳐 쓰게
+    const IMG_SLOT_HINT = { '사진': '어떤 사진인지 적어 주세요', '도표': '어떤 표·그래프인지 적어 주세요' };
+    function fmtImageSlot(kind = '사진') {
       closeImgPop();
-      if (!IMG_SLOT_HINT[kind]) kind = '짤';
+      if (!IMG_SLOT_HINT[kind]) kind = '사진';
       const desc = IMG_SLOT_HINT[kind];
       insertBlock(`[🖼️ ${kind}: ${desc}]`);
       const el = bodyEl(), end = el.selectionEnd;
       if (el.value.slice(end - desc.length - 1, end) === desc + ']') selectBodyRange(end - desc.length - 1, end - 1, false);
-      showToast(kind === '짤'
-        ? '🖼️ 짤 자리를 넣었습니다. "| 검색: 검색어"를 덧붙이면 검색 버튼이 그 말로 찾습니다.'
-        : `🖼️ ${kind} 자리를 넣었습니다. 선택된 설명을 고쳐 써 주세요.`);
+      showToast(`🖼️ ${kind} 자리를 넣었습니다. 선택된 설명을 고쳐 써 주세요.`);
     }
 
-    // ---------- 이미지 자리 (본문의 [🖼️ 짤/사진/도표: ...]) ----------
+    // ---------- 이미지 자리 (본문의 [🖼️ 사진/도표: ...], 예전 글의 [🖼️ 짤: ...]도 사진처럼) ----------
     function imageSearchLinks(q) {
       const enc = encodeURIComponent(q);
       return `<a class="link" href="https://search.naver.com/search.naver?where=image&query=${enc}" target="_blank" rel="noopener noreferrer">네이버 이미지 ↗</a>
@@ -1877,13 +1245,12 @@
           if (rec) {
             acts = `<button class="btn-sec btn-xs${rec.cover ? ' on-cover' : ''}" onclick="toggleCover(${i})" aria-pressed="${!!rec.cover}" title="대표 사진은 차례 복사에서 맨 먼저 나옵니다">${rec.cover ? '★ 대표' : '대표로'}</button>
               <button class="btn-sec btn-xs" onclick="copySlotImage(${i})">사진 복사</button>
-              <button class="btn-sec btn-xs" onclick="${s.kind === 'reaction' ? 'openSlotLibrary' : 'pickSlotImage'}(${i})">바꾸기</button>
+              <button class="btn-sec btn-xs" onclick="pickSlotImage(${i})">바꾸기</button>
               <button class="btn-sec btn-xs" onclick="removeSlotImage(${i})">빼기</button>`;
-          } else if (s.kind === 'reaction') {
-            acts = `<button class="btn-sec btn-xs" onclick="openSlotLibrary(${i})">짤 모음에서</button>` + imageSearchLinks(s.search || s.desc);
           } else {
             acts = `<button class="btn-sec btn-xs" onclick="pickSlotImage(${i})">내 사진 고르기</button>` +
-              (s.kind === 'explain' ? `<span class="h">표·그래프 자리 — 기사 그래픽이나 직접 만든 이미지</span>` : '');
+              (s.kind === 'explain' ? `<span class="h">표·그래프 자리 — 기사 그래픽이나 직접 만든 이미지</span>`
+                : s.kind === 'reaction' ? imageSearchLinks(s.search || s.desc) : '');
           }
           return `<div class="slot"><span class="k">${escapeHtml(s.label)}</span><span class="no">사진 ${i + 1}</span>${rec ? `<img class="th" src="${slotUrl(rec)}" alt="담은 사진">` : ''}<span class="d">${escapeHtml(s.desc)}</span>${acts}</div>`;
         }).join('');
@@ -1915,9 +1282,6 @@
       } catch (e) {
         showToast(`⚠️ 사진을 담지 못했습니다. ${e.message}`);
       }
-    }
-    function openSlotLibrary(i) {
-      openLibrary(IMAGE_SLOTS[i].search || IMAGE_SLOTS[i].desc, slotTarget(i));
     }
     async function removeSlotImage(i) {
       const rec = SLOT_REC[i];
@@ -1986,204 +1350,6 @@
       if (i >= 0 && await copySlotImage(i) && SEQ) { SEQ.pos += 1; drawSeq(); }
     }
 
-
-    // ---------- 짤 모음 (예전 글의 짤 + ★ 자주 쓰는 짤 · 숨기기 · 복사 횟수) ----------
-    // 짤은 수십 장뿐이라 한 번에 다 불러와 화면에서 바로 거름. ★·숨기기·복사 횟수는 meme_marks(SQL 007)에 저장
-    let MEMES = [], memesLoaded = false, marksReady = false, showHiddenMemes = false;
-    const MEME_SYNONYMS = [
-      ['안도', '후련', '끝', '해방', '다행', '휴'], ['멘붕', '충격', '당황', '혼란', '황당', '어이'],
-      ['기쁨', '행복', '신남', '환호', '축하', '감격'], ['걱정', '불안', '고민', '초조', '긴장'],
-      ['분노', '화남', '짜증', '억울'], ['허탈', '실망', '좌절', '우울', '슬픔', '절망'], ['감동', '뭉클', '눈물', '고마움', '감사']
-    ];
-    let LIB_SLOT = null;   // 짤을 담을 이미지 자리 (툴바에서 열면 없음)
-    async function openLibrary(q, slot) {
-      LIB_SLOT = slot || null;
-      document.getElementById('lib-q').value = String(q || '').replace(/짤$/, '').trim();
-      openModal('lib-modal', '#lib-q');
-      if (!memesLoaded) await loadMemes();
-      renderMemes();
-    }
-    function closeLibrary() { closeModal('lib-modal'); }
-    async function loadMemes() {
-      const status = document.getElementById('lib-status');
-      status.textContent = '짤을 불러오는 중…';
-      try {
-        const res = await fetch(WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'meme_list' }) });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-        MEMES = data.memes || [];
-        marksReady = !!data.marks_ready;
-        memesLoaded = true;
-      } catch (e) {
-        status.textContent = `⚠️ 짤을 불러오지 못했습니다. ${friendlyError(e)}`;
-      }
-    }
-    function memeMatches(m, q) {
-      const hay = `${m.description || ''} ${m.caption || ''} ${(m.tags || []).join(' ')}`;
-      return q.split(/[\s,]+/).filter(Boolean).every(t => {
-        const words = new Set([t]);
-        MEME_SYNONYMS.forEach(g => { if (g.some(w => t.includes(w) || w.includes(t))) g.forEach(w => words.add(w)); });
-        return [...words].some(w => hay.includes(w));
-      });
-    }
-    // 짤 사용 기록: "마지막 11.28 · 3회" / "아직 안 씀"
-    function memeUseText(m) {
-      if (!m.copy_count) return '아직 안 씀';
-      const d = m.last_copied_at ? formatKstDate(m.last_copied_at).slice(5).replace('-', '.') : '';
-      return `${d ? `마지막 ${d} · ` : ''}${m.copy_count}회`;
-    }
-    // 오래 안 쓴 짤이 먼저: 안 쓴 짤 → 마지막으로 쓴 날이 오래된 순 (같으면 원래 순서)
-    function byLeastRecent(a, b) {
-      const ta = a.copy_count ? Date.parse(a.last_copied_at || 0) || 1 : 0;
-      const tb = b.copy_count ? Date.parse(b.last_copied_at || 0) || 1 : 0;
-      return ta - tb;
-    }
-    function memeCard(m) {
-      const i = MEMES.indexOf(m);
-      return `<div class="im${m.hidden ? ' hid' : ''}">
-        <button class="ph" onclick="copyMeme(${i}, this)" onpointerenter="prefetchMeme(${i})" ontouchstart="prefetchMeme(${i})" onfocus="prefetchMeme(${i})" title="눌러서 복사" aria-label="짤 복사: ${escapeHtml(m.description || m.caption || '')}"><img src="${escapeHtml(safeUrl(m.url + '?type=w386'))}" referrerpolicy="no-referrer" loading="lazy" alt=""></button>
-        <div class="tx">
-          <span class="ds">${escapeHtml(m.description || m.caption || '')}</span>
-          <span class="pt"><span class="use${m.copy_count ? '' : ' new'}">${escapeHtml(memeUseText(m))}</span> · ${escapeHtml(decodeEntities(m.post_title || ''))}${m.published ? ' · ' + escapeHtml(m.published.replace(/-/g, '.')) : ''}</span>
-          <span class="acts">
-            <button class="star${m.favorite ? ' on' : ''}" onclick="toggleMemeMark(${i}, 'favorite')" title="자주 쓰는 짤에 넣기/빼기">${m.favorite ? '★ 자주 씀' : '☆ 자주 씀'}</button>
-            <button onclick="toggleMemeMark(${i}, 'hidden')" title="${m.hidden ? '다시 보이게' : '짤 모음에서 숨기기'}">${m.hidden ? '다시 보이기' : '숨기기'}</button>
-          </span>
-        </div>
-      </div>`;
-    }
-    function renderMemes() {
-      const status = document.getElementById('lib-status'), grid = document.getElementById('lib-grid');
-      if (!memesLoaded) return;
-      const q = document.getElementById('lib-q').value.trim();
-      const shown = MEMES.filter(m => !m.hidden);
-      const hidden = MEMES.filter(m => m.hidden);
-      const favs = shown.filter(m => m.favorite);
-      const section = (title, list) => list.length ? `<div class="sec">${title}</div><div class="grid">${list.map(memeCard).join('')}</div>` : '';
-      let html = '';
-      if (q) {
-        const hits = shown.filter(m => memeMatches(m, q));
-        html += hits.length ? section(`"${escapeHtml(q)}"와 맞는 짤 ${hits.length}장`, hits) : `<div class="sec">"${escapeHtml(q)}"와 맞는 짤이 없어 전체를 보여 드립니다.</div>`;
-      }
-      html += section(`★ 자주 쓰는 짤 ${favs.length}장`, favs);
-      const rest = shown.filter(m => !m.favorite).sort(byLeastRecent);
-      html += section(`전체 ${rest.length}장 <span class="muted">· 오래 안 쓴 짤 먼저</span>`, rest);
-      if (hidden.length) {
-        html += `<div class="sec"><button class="link" onclick="showHiddenMemes = !showHiddenMemes; renderMemes()">숨긴 짤 ${hidden.length}장 ${showHiddenMemes ? '접기' : '보기'}</button></div>`;
-        if (showHiddenMemes) html += `<div class="grid">${hidden.map(memeCard).join('')}</div>`;
-      }
-      grid.innerHTML = html || '<div class="empty">아직 정리된 짤이 없습니다.</div>';
-      prefetchVisibleMemes([...(q ? shown.filter(m => memeMatches(m, q)) : []), ...favs, ...rest]);
-      const note = !marksReady ? ' · ★·숨기기·쓴 기록을 저장하려면 SQL 007 실행이 필요합니다'
-        : !getWorkKey() ? ' · 이 기기에는 작업 키(⚿)가 없어 ★·숨기기·쓴 기록이 저장되지 않습니다' : '';
-      status.textContent = (LIB_SLOT ? `사진 ${LIB_SLOT.no} 자리에 담을 짤을 누르세요 · ` : '') + `짤 ${shown.length}장 · ★ ${favs.length}장${hidden.length ? ` · 숨김 ${hidden.length}장` : ''} — 이미지를 누르면 복사됩니다${note}`;
-    }
-    async function saveMemeMark(m, patch) {
-      if (!marksReady || !getWorkKey()) return false;
-      const { status, data } = await draftApi('meme_mark', { image_id: m.id, ...patch });
-      if (status !== 200) throw new Error(data.error || `HTTP ${status}`);
-      return true;
-    }
-    async function toggleMemeMark(i, field) {
-      const m = MEMES[i];
-      if (!m) return;
-      if (!marksReady) { showToast('★·숨기기를 저장할 표가 아직 없습니다. SQL 007을 먼저 실행해 주세요.'); return; }
-      if (!getWorkKey()) { showToast('★·숨기기는 작업 키(⚿)를 설정해야 저장됩니다.'); return; }
-      m[field] = !m[field];
-      renderMemes();
-      try { await saveMemeMark(m, { [field]: m[field] }); }
-      catch (e) { m[field] = !m[field]; renderMemes(); showToast(`⚠️ 저장하지 못했습니다: ${e.message}`); }
-    }
-    async function copyMeme(i, btn) {
-      const m = MEMES[i];
-      if (!m) return;
-      const card = btn && btn.closest('.im');
-      const target = LIB_SLOT;
-      const ok = await copyImageItem(m, card);
-      if (ok) {
-        m.copy_count = (m.copy_count || 0) + 1;
-        m.last_copied_at = new Date().toISOString();
-        if (marksReady && getWorkKey()) saveMemeMark(m, { copied: true }).catch(e => console.warn('복사 기록 저장 실패:', e));
-        // 화면은 다시 그리지 않음: 카드 위 "✓ 복사됨"이 보이도록 (다음에 열 때 기록·순서 반영)
-        const pt = card && card.querySelector('.pt .use');
-        if (pt) pt.textContent = memeUseText(m);
-      }
-      if (target && LIB_SLOT === target) {   // 이미지 자리에서 연 경우: 그 자리에 담고 닫음
-        LIB_SLOT = null;
-        try {
-          await saveSlotImage(target, await memePng(m.url));
-          closeLibrary();
-          showToast(`짤을 사진 ${target.no} 자리에 담았습니다.${ok ? ' 클립보드에도 복사했습니다.' : ''}`);
-        } catch (e) {
-          showToast(`⚠️ 짤을 자리에 담지 못했습니다. ${e.message}`);
-        }
-      }
-    }
-    // 짤 이미지(PNG)를 미리 받아 둠: 누르는 순간 바로 클립보드에 넣기 위해
-    // (예전에는 누른 뒤에 받기 시작해 1~2초 늦게 담겼고, 그사이 네이버 탭으로 넘어가면 이전 내용이 붙거나 실패함)
-    const MEME_PNG = new Map();   // 주소 → { promise, blob }
-    function memePng(url) {
-      let e = MEME_PNG.get(url);
-      if (e) return e.promise;
-      e = {};
-      e.promise = (async () => {
-        const res = await fetch(WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'image_fetch', url }) });
-        if (!res.ok) throw new Error(`이미지를 받지 못했습니다 (HTTP ${res.status})`);
-        const blob = await res.blob();
-        if (blob.type === 'image/png') return blob;
-        // JPG·GIF는 PNG로 바꿈 (움직이는 GIF는 첫 장면만)
-        const bmp = await createImageBitmap(blob);
-        const c = document.createElement('canvas');
-        c.width = bmp.width; c.height = bmp.height;
-        c.getContext('2d').drawImage(bmp, 0, 0);
-        return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('PNG 변환 실패')), 'image/png'));
-      })();
-      e.promise.then(b => { e.blob = b; }, () => MEME_PNG.delete(url));   // 실패하면 다음에 다시 받기
-      MEME_PNG.set(url, e);
-      return e.promise;
-    }
-    function prefetchMeme(i) { const m = MEMES[i]; if (m) memePng(m.url).catch(() => {}); }
-    // 짤 모음을 열면 앞쪽 짤부터 한 장씩 조용히 미리 받기
-    let memePrefetchRun = 0;
-    function prefetchVisibleMemes(list) {
-      const run = ++memePrefetchRun;
-      const urls = list.slice(0, 16).map(m => m.url).filter(u => !MEME_PNG.has(u));
-      const next = () => {
-        if (run !== memePrefetchRun || document.getElementById('lib-modal').classList.contains('hidden') || !urls.length) return;
-        memePng(urls.shift()).catch(() => {}).finally(() => setTimeout(next, 150));
-      };
-      setTimeout(next, 300);
-    }
-    function memeFlash(card, text, cls) {
-      if (!card) return;
-      let f = card.querySelector('.flash');
-      if (!f) { f = document.createElement('span'); f.className = 'flash'; card.querySelector('.ph').appendChild(f); }
-      f.textContent = text; f.className = `flash ${cls || ''}`;
-      clearTimeout(f._t);
-      if (cls !== 'busy') f._t = setTimeout(() => f.remove(), cls === 'bad' ? 4000 : 1800);
-    }
-    // 네이버 이미지는 Worker를 거쳐 받아 PNG로 바꿔 클립보드에 (움직이는 GIF는 첫 장면만)
-    async function copyImageItem(im, card) {
-      if (!im) return false;
-      if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
-        showToast('⚠️ 이 브라우저는 이미지 복사를 지원하지 않습니다. 이미지를 길게 눌러(또는 오른쪽 클릭) 복사해 주세요.');
-        return false;
-      }
-      const e = MEME_PNG.get(im.url);
-      // 이미 받아 둔 이미지는 바로, 아직이면 받는 중인 것을 넘김 (누른 직후에 write를 불러야 브라우저가 허용)
-      const data = e && e.blob ? e.blob : memePng(im.url);
-      if (!(e && e.blob)) memeFlash(card, '복사 중…', 'busy');
-      try {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': data })]);
-        memeFlash(card, '✓ 복사됨', 'ok');
-        showToast(/\.gif$/i.test(im.url) ? '🖼️ 복사했습니다. 움직이는 이미지는 첫 장면만 복사됩니다.' : '🖼️ 이미지를 복사했습니다. 네이버 글의 해당 자리에 붙여 넣으세요.');
-        return true;
-      } catch (err) {
-        memeFlash(card, '복사 실패 — 다시 눌러 주세요', 'bad');
-        showToast(`⚠️ 이미지 복사 실패: ${imageCopyError(err)}`);
-        return false;
-      }
-    }
     function imageCopyError(err) {
       const msg = (err && err.message) || '';
       return /focus/i.test(msg)
@@ -2244,21 +1410,47 @@
       if (isPreviewOn()) document.getElementById('body-preview').innerHTML = NaverFormat.toPreview(bodyEl().value);
       clearTimeout(window.__slotTimer);
       window.__slotTimer = setTimeout(renderImageSlots, 250);
-      // 본문이 바뀌면 첨삭 카드의 "위치를 찾을 수 없음" 상태를 갱신
-      if (reviewState) { clearTimeout(window.__reviewRerender); window.__reviewRerender = setTimeout(renderReview, 300); }
       clearTimeout(bodySaveTimer);
       bodySaveTimer = setTimeout(saveLocalBody, 400);
       scheduleDbSave();
       scheduleDraftRelated();
     }
 
-    function renderDraftMeta(meta) {
+    // 메모가 본문에 얼마나 옮겨졌는지 (서식·제목·해시태그·이미지 자리·링크 줄·보충 필요 표시는 빼고, 공백은 한 칸으로 셈)
+    // 메모가 800자 이상이면서 본문 ÷ 메모 < 0.80 일 때만 warn
+    function memoCoverage(memo, body, title) {
+      const squash = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+      const t = squash(title);
+      const lines = String(body || '').split('\n');
+      const first = lines.findIndex(l => l.trim());
+      const kept = lines.filter((l, i) => {
+        const x = l.trim();
+        if (!x) return false;
+        if (i === first && t && squash(x) === t) return false;                         // 맨 위 제목 줄
+        if (/^(#[^\s#]+\s*)+$/.test(x)) return false;                                  // 해시태그 줄
+        if (/^\[\u{1F5BC}️?\s*(짤|사진|도표|이미지)\s*:/u.test(x)) return false;   // 이미지 자리
+        if (/^(이전글|관련글|다음글)\s*:/.test(x)) return false;                         // 연결 글
+        if (/^(-{3,}|—{2,}|_{3,})$/.test(x)) return false;                              // 구분선
+        return true;
+      }).map(l => l.replace(/^\s*#{1,6}\s+/, '').replace(/\[✍️[^\]]*\]/g, '')
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1').replace(/==|\*\*/g, ''));
+      const memoChars = squash(String(memo || '').replace(/(^|\s)#[^\s#]+/g, '$1').replace(/==|\*\*/g, '')).length;
+      const bodyChars = squash(kept.join(' ')).length;
+      const ratio = memoChars ? bodyChars / memoChars : 1;
+      return { memoChars, bodyChars, ratio, warn: String(memo || '').trim().length >= 800 && ratio < 0.8 };
+    }
+
+    // coverage: memoCoverage 결과. retried: [다시 만들기]로 만든 결과면 버튼 없이 안내만 (자동·반복 재호출 없음)
+    function renderDraftMeta(meta, coverage, retried) {
       const box = document.getElementById('draft-meta');
       if (!meta) { box.classList.add('hidden'); box.innerHTML = ''; return; }
       const pct = Math.round((meta.ai_ratio || 0) * 100);
-      const lines = [
-        `<div>AI가 덧붙인 문장 <b>${pct}%</b> · 나머지는 내 메모를 다듬은 문단입니다.${pct >= 30 ? ' <span class="hot">AI 비중이 높습니다. 메모를 보강해 보세요.</span>' : ''}</div>`
-      ];
+      const lines = [];
+      if (coverage && coverage.warn) {
+        lines.push(`<div class="miss">메모 일부가 빠졌을 수 있어요 (메모 ${coverage.memoChars.toLocaleString()}자 → 본문 ${coverage.bodyChars.toLocaleString()}자)` +
+          (retried ? ' · 빠진 부분은 메모를 보며 직접 채워 주세요.' : ' · <button class="link" onclick="retryMissing()">다시 만들기</button>') + '</div>');
+      }
+      lines.push(`<div>AI가 덧붙인 문장 <b>${pct}%</b> · 나머지는 내 메모를 다듬은 문단입니다.${pct >= 30 ? ' <span class="hot">AI 비중이 높습니다. 메모를 보강해 보세요.</span>' : ''}</div>`);
       if (meta.gaps && meta.gaps.length) {
         lines.push(`<div>보충 필요 <b>${meta.gaps.length}곳</b> — ${meta.gaps.map(escapeHtml).join(' / ')}</div>`);
       }
@@ -2270,7 +1462,11 @@
       box.classList.remove('hidden');
     }
 
-    async function runThreeStageRefiner() {
+    // [다시 만들기]: 메모 일부가 빠졌다는 안내에서 한 번 누를 때만 (retry_missing → 누락 방지 지시 한 줄 추가)
+    function retryMissing() { return runThreeStageRefiner({ retryMissing: true }); }
+
+    async function runThreeStageRefiner(opts = {}) {
+      const retry = !!(opts && opts.retryMissing === true);
       const title = document.getElementById('draft-title').value.trim();
       const memo = document.getElementById('draft-memo').value.trim();
       const btn = document.getElementById('btn-refine');
@@ -2300,20 +1496,16 @@
       const ac = new AbortController();
       refineAc = ac;
       refineCancelled = false;
-      const abortTimer = setTimeout(() => ac.abort(), 90000);
-      startGenProgress();
+      const longMemo = memo.length >= 2000, waitSec = longMemo ? 150 : 90;   // 긴 메모는 분량을 지키느라 더 오래 걸림
+      const abortTimer = setTimeout(() => ac.abort(), waitSec * 1000);
+      startGenProgress(longMemo ? 80 : 40);
 
       try {
         const response = await fetch(WORKER_URL, {
           method: 'POST',
           signal: ac.signal,
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'web_draft',
-            title,
-            memo,
-            news: selectedNews ? { title: selectedNews.title, summary: selectedNews.summary, link: selectedNews.link } : null
-          })
+          body: JSON.stringify({ type: 'web_draft', title, memo, ...(retry ? { retry_missing: true } : {}) })
         });
 
         const data = await response.json().catch(() => ({}));
@@ -2323,14 +1515,10 @@
         if (data.draft) {
           output.value = data.draft.trim();
           lastGeneratedBody = output.value;
-          // 새 글이 생성되면 이전 첨삭 결과는 초기화
-          reviewState = null;
-          reviewAcceptedChars = 0;
-          renderReview();
-          document.getElementById('review-summary').textContent = REVIEW_HINT;
           lastAiRatio = typeof data.meta?.ai_ratio === 'number' ? data.meta.ai_ratio : null;
           handleBodyInput();
-          renderDraftMeta(data.meta);
+          hidePublishBar();
+          renderDraftMeta(data.meta, memoCoverage(memo, output.value, title), retry);
           if (engineBadge) engineBadge.textContent = '생성 완료';
           // 다 만들면 자동으로 '본문' 단계로
           if (isPreviewOn()) togglePreview();
@@ -2351,7 +1539,7 @@
         } else {
           console.error('Refine Error:', err);
           showToast(err.name === 'AbortError'
-            ? '⚠️ 90초 안에 답이 없어 멈췄습니다. 메모는 그대로 있으니 다시 눌러 주세요.'
+            ? `⚠️ ${waitSec}초 안에 답이 없어 멈췄습니다. 메모는 그대로 있으니 다시 눌러 주세요.`
             : `⚠️ 초안을 만들지 못했습니다. ${friendlyError(err)}`);
           if (engineBadge) engineBadge.textContent = '오류 발생';
         }
@@ -2415,191 +1603,20 @@
         const hasTitle = !!document.getElementById('draft-title').value.trim();
         showToast('📋 서식째 복사했습니다. 네이버 글쓰기 본문에 붙여 넣으세요.',
           hasTitle ? { label: '제목도 복사', run: copyTitle } : null);
+        showPublishBar();
       } catch (e) {
         try {
           await navigator.clipboard.writeText(plain);
           showToast('⚠️ 서식 복사가 안 돼서 글자만 복사했습니다.');
+          showPublishBar();
         } catch (e2) {
           showToast('⚠️ 클립보드 복사에 실패했습니다.');
         }
       }
     }
 
-    // ---------- 첨삭 (review) ----------
-    const REVIEW_HINT = '논리·구조, 내 문체, 가독성을 봅니다.';
-    const REVIEW_CATEGORY = {
-      logic:       { label: '논리' },
-      structure:   { label: '구조' },
-      style:       { label: '문체' },
-      readability: { label: '가독성' }
-    };
-    const SEVERITY_LABEL = { high: '중요', medium: '보통', low: '사소' };
-    const STATUS_LABEL = { ok: '충분', weak: '약함', missing: '없음' };
-    let reviewState = null;      // { structure, comments, style, decisions: {id: 'accepted'|'dismissed'} }
-    let reviewAcceptedChars = 0; // 첨삭 수락으로 바뀐 글자 수
-
-    async function runReview() {
-      const output = document.getElementById('refined-output');
-      const body = output.value;
-      if (body.trim().length < 50) {
-        showToast('⚠️ 첨삭할 본문을 50자 이상 작성해 주세요.');
-        return;
-      }
-      const btn = document.getElementById('btn-review');
-      btn.disabled = true;
-      btn.style.opacity = '0.7';
-      btn.textContent = '첨삭 중…';
-      // 지난 첨삭에서 이미 수락·무시한 지적은 다시 달지 않도록 함께 보냄
-      const previous = reviewState
-        ? reviewState.comments.filter(c => reviewState.decisions[c.id]).map(c => ({
-            target: c.target, comment: c.comment, decision: reviewState.decisions[c.id],
-            ...(reviewState.decisions[c.id] === 'accepted' && c.suggestion ? { suggestion: c.suggestion } : {})
-          })).slice(0, 20)
-        : [];
-      const prevState = reviewState;
-      // 이전 결과는 바로 내리고 새로 받는 중임을 표시
-      reviewState = null;
-      reviewAcceptedChars = 0;
-      const panel = document.getElementById('review-panel');
-      panel.innerHTML = '<div class="rv-style">지금 본문으로 새로 첨삭하는 중입니다… (20초쯤 걸립니다)</div>';
-      panel.classList.remove('hidden');
-      document.getElementById('review-summary').textContent = '새로 첨삭하는 중…';
-      try {
-        // DB 저장을 쓰는 중이면 먼저 저장해 초안 id를 확보 (첨삭 이력 연결용)
-        if (getWorkKey()) await flushDbSave();
-        const response = await fetch(WORKER_URL, {
-          method: 'POST',
-          headers: workHeaders(),
-          body: JSON.stringify({
-            type: 'review',
-            title: document.getElementById('draft-title').value.trim(),
-            memo: document.getElementById('draft-memo').value.trim(),
-            body,
-            previous,
-            draft_id: currentDraftId || undefined
-          })
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || `HTTP 에러 ${response.status}`);
-        if (data.review_save_error) console.warn('첨삭 이력 저장 실패:', data.review_save_error);
-        reviewState = { ...data, decisions: {} };
-        renderReview();
-        const round = prevState ? ' (새 결과)' : '';
-        showToast(`🔍 첨삭 완료${round}: 코멘트 ${data.comments.length}개` + (data.skipped_repeats ? ` · 이미 본 지적 ${data.skipped_repeats}개는 뺐습니다` : ''));
-      } catch (err) {
-        console.error('Review Error:', err);
-        // 실패하면 이전 결과를 다시 보여 줌
-        reviewState = prevState;
-        renderReview();
-        if (!prevState) document.getElementById('review-summary').textContent = REVIEW_HINT;
-        showToast(`⚠️ 첨삭 실패: ${err.message}`);
-      } finally {
-        btn.disabled = false;
-        btn.style.opacity = '1';
-        btn.textContent = '첨삭 받기';
-      }
-    }
-
-    function renderReview() {
-      const panel = document.getElementById('review-panel');
-      if (!reviewState) { panel.classList.add('hidden'); panel.innerHTML = ''; return; }
-      const body = document.getElementById('refined-output').value;
-      const { structure, comments, style, decisions } = reviewState;
-
-      const structureHtml = [['intro', '도입'], ['body', '근거'], ['insight', '관점']].map(([k, label]) => {
-        const s = structure[k] || {};
-        const st = ['ok', 'weak', 'missing'].includes(s.status) ? s.status : 'weak';
-        return `<div class="rv-box">
-          <div class="h"><span class="dot ${st}"></span>${label} <span class="muted" style="font-weight:400">${STATUS_LABEL[st]}</span></div>
-          <div class="b">${escapeHtml(s.comment || '')}</div>
-        </div>`;
-      }).join('');
-
-      const styleHtml = (style.notes || []).length
-        ? `<div class="rv-style">
-            <div><b>내 글 기준선과 비교</b> <span class="muted">자동 측정${reviewState.baseline_source ? ` · ${escapeHtml(reviewState.baseline_source)}` : ''}</span></div>
-            ${style.notes.map(n => `<div>· ${escapeHtml(n)}</div>`).join('')}
-          </div>`
-        : `<div class="rv-style">길이·줄 길이·어미·이모지가 평소 글 기준선 안에 있습니다.</div>`;
-
-      const open = comments.filter(c => !decisions[c.id]);
-      const cardsHtml = comments.map(c => {
-        const cat = REVIEW_CATEGORY[c.category] || REVIEW_CATEGORY.readability;
-        const decided = decisions[c.id];
-        const stale = !decided && !body.includes(c.target);
-        const catKey = REVIEW_CATEGORY[c.category] ? c.category : 'readability';
-        const actions = decided
-          ? `<span>${decided === 'accepted' ? '수락함' : '무시함'}</span>`
-          : stale
-            ? `<span>본문이 바뀌어 위치를 찾을 수 없음</span>`
-            : `<button onclick="locateReviewTarget('${c.id}')" class="btn-sec btn-xs">위치 보기</button>
-               ${c.suggestion ? `<button onclick="acceptReview('${c.id}')" class="btn btn-xs">수락</button>` : ''}
-               <button onclick="dismissReview('${c.id}')" class="btn-sec btn-xs">무시</button>`;
-        return `<div class="rv-card${decided || stale ? ' dim' : ''}">
-          <div class="row"><span class="rv-cat ${catKey}">${cat.label}</span><span class="muted">${SEVERITY_LABEL[c.severity] || ''}</span></div>
-          <div class="rv-target clamp3">${escapeHtml(c.target)}</div>
-          <div class="rv-comment">${escapeHtml(c.comment)}</div>
-          ${c.suggestion ? `<div class="rv-sugg"><b>수정안</b>\n${escapeHtml(c.suggestion)}</div>` : ''}
-          <div class="rv-actions">${actions}</div>
-        </div>`;
-      }).join('');
-
-      const pct = body.length ? Math.round(reviewAcceptedChars / body.length * 100) : 0;
-      panel.innerHTML = `
-        <div class="rv-structure">${structureHtml}</div>
-        ${styleHtml}
-        <div class="muted">코멘트 ${comments.length}개 · 남은 것 ${open.length}개 · 첨삭 수락으로 바뀐 글자 ${reviewAcceptedChars.toLocaleString()}자 (${pct}%)</div>
-        ${cardsHtml || '<div class="muted">지적할 문장이 없습니다.</div>'}
-      `;
-      panel.classList.remove('hidden');
-      document.getElementById('review-summary').textContent =
-        `첨삭 결과: 코멘트 ${comments.length}개 중 ${open.length}개 남음`;
-    }
-
-    function findReviewComment(id) {
-      return reviewState && reviewState.comments.find(c => c.id === id);
-    }
-
-    function locateReviewTarget(id) {
-      const c = findReviewComment(id);
-      const output = document.getElementById('refined-output');
-      const idx = c ? output.value.indexOf(c.target) : -1;
-      if (idx < 0) { showToast('⚠️ 본문에서 해당 문장을 찾을 수 없습니다.'); renderReview(); return; }
-      if (isPreviewOn()) togglePreview();
-      // 선택 위치까지 스크롤 (본문 칸은 자동 높이라 종이 전체를 그 줄로)
-      selectBodyRange(idx, idx + c.target.length);
-    }
-
-    function acceptReview(id) {
-      const c = findReviewComment(id);
-      const output = document.getElementById('refined-output');
-      if (!c || !c.suggestion) return;
-      const idx = output.value.indexOf(c.target);
-      if (idx < 0) { showToast('⚠️ 본문이 바뀌어 수정안을 적용할 수 없습니다.'); renderReview(); return; }
-      reviewAcceptedChars += c.suggestion.length;
-      reviewState.decisions[id] = 'accepted';
-      // 보고 있던 첨삭 카드 위치를 그대로 두고 본문만 바꿈
-      keepScroll(() => {
-        applyBodyEdit(output.value.slice(0, idx) + c.suggestion + output.value.slice(idx + c.target.length), idx, idx + c.suggestion.length);
-        renderReview();
-      });
-      // 본문 칸 안에서만 바뀐 문장 쪽으로 (페이지는 움직이지 않음)
-      const before = output.value.slice(0, idx).split('\n').length, total = output.value.split('\n').length;
-      output.scrollTop = Math.max(0, (before / total) * output.scrollHeight - output.clientHeight / 3);
-      output.blur();
-      saveReviewDecisions();
-      showToast('✔ 수정안을 반영했습니다. 마음에 안 들면 본문에서 Ctrl+Z로 되돌릴 수 있습니다.');
-    }
-
-    function dismissReview(id) {
-      if (!reviewState) return;
-      reviewState.decisions[id] = 'dismissed';
-      renderReview();
-      saveReviewDecisions();
-    }
-
     // ---------- 초안 DB 저장 (작업 키) ----------
-    const LS = { key: SK('dad_studio_work_key'), id: SK('dad_studio_draft_id'), ts: SK('dad_studio_draft_updated_at') };
+    const LS = { key: SK('dad_studio_work_key'), id: SK('dad_studio_draft_id'), ts: SK('dad_studio_draft_updated_at'), keep: SK('dad_studio_keep_writing') };
     let currentDraftId = null;
     let currentUpdatedAt = null;
     let lastAiRatio = null;
@@ -2672,19 +1689,15 @@
       await syncCurrentDraftOnLoad();
     }
 
-    // 페이지를 열 때: 다른 기기에서 고친 최신본이 있으면 불러오고, 아니면 첨삭 이력만 복원
+    // 페이지를 열 때: 다른 기기에서 고친 최신본이 있으면 불러오기
     async function syncCurrentDraftOnLoad() {
       if (!currentDraftId) return;
       try {
         const { status, data } = await draftApi('draft_get', { id: currentDraftId });
         if (status !== 200) return;
         if (currentUpdatedAt && data.draft.updated_at !== currentUpdatedAt) {
-          applyDraft(data.draft, data.reviews);
+          applyDraft(data.draft);
           showToast('🔄 다른 기기에서 수정된 최신 초안을 불러왔습니다.');
-        } else if (data.reviews && data.reviews[0] && !reviewState) {
-          const last = data.reviews[0];
-          reviewState = { ...last.result, review_id: last.id, decisions: last.decisions || {} };
-          renderReview();
         }
         setDbStatus('서버 연결됨', 'ok');
       } catch (e) {
@@ -2692,9 +1705,12 @@
       }
     }
 
+    let listRun = 0;              // 목록 요청 번호: 상태를 바꾼 뒤 늦게 도착한 예전 응답은 버림
     async function refreshDraftList() {
+      const run = ++listRun;
       try {
         const { status, data } = await draftApi('drafts_list');
+        if (run !== listRun) return;
         if (status === 401) { setDbStatus('작업 키 불일치', 'warn'); setDraftListMsg('작업 키가 서버와 다릅니다. 아래 작업 키 버튼으로 다시 넣어 주세요.'); showToast('⚠️ 작업 키가 서버와 다릅니다. 왼쪽 ☰ 서랍 아래 ⚿ 작업 키 버튼으로 다시 넣어 주세요.'); return; }
         if (status === 503) { setDbStatus('서버 키 미설정', 'warn'); setDraftListMsg('서버에 WORK_KEY가 아직 없습니다'); return; }
         if (status !== 200) throw new Error(data.error || `HTTP ${status}`);
@@ -2714,33 +1730,50 @@
       }
     }
 
-    function draftLabel(d) {
-      const date = formatKstDate(d.updated_at).slice(5);
-      const st = { writing: '작성중', reviewed: '첨삭함', published: '발행' }[d.status] || d.status;
-      const name = (d.title || d.memo || '(제목 없음)').replace(/\s+/g, ' ').slice(0, 40);
-      return `${date} · ${name} [${st}]`;
-    }
+    // ---------- 왼쪽 서랍의 초안 목록: 작성 중(기본) · 발행 완료(접힘) ----------
+    // 화면에서는 두 가지로만 나눔 (reviewed = 예전 첨삭 기록 → 작성 중)
+    const DRAFT_STATUS = { writing: '작성 중', reviewed: '작성 중', published: '발행 완료' };
+    const isPublishedDraft = (d) => !!d && d.status === 'published';
+    const currentDraftRow = () => draftList.find(d => d.id === currentDraftId) || null;
 
-    // 왼쪽 서랍의 초안 목록 (예전 셀렉트 상자 대신). 최근 8개 + 나머지는 '초안 정리'에서
-    const DRAFT_RAIL_MAX = 8;
+    // 작성 중은 최근 8개, 발행 완료는 펼쳤을 때 최근 20개. 나머지는 '초안 정리'에서
+    const DRAFT_RAIL_MAX = 8, PUB_RAIL_MAX = 20;
+    let pubOpen = false;          // '발행 완료' 묶음은 늘 접힌 채 시작
     function setDraftListMsg(text) {
       document.getElementById('draft-list').innerHTML = `<div class="rail-empty">${escapeHtml(text)}</div>`;
+      document.getElementById('draft-banner').innerHTML = '';
+      document.getElementById('pub-sec').classList.add('hidden');
+    }
+    function draftRowHtml(d) {
+      const on = d.id === currentDraftId, pub = isPublishedDraft(d), date = formatKstDate(d.updated_at).slice(5).replace('-', '.');
+      const tip = `${date} · ${draftName(d)} [${DRAFT_STATUS[d.status] || d.status}]`;
+      return `<button class="rail-item${pub ? ' pub' : ''}${on ? ' on' : ''}"${on ? ' aria-current="true"' : ''} onclick="pickDraft(${Number(d.id)})" title="${escapeHtml(tip)}"><span class="t">${escapeHtml(draftName(d))}</span><span class="d">${escapeHtml(date)}</span></button>`;
+    }
+    // 앞에서부터 max개. 지금 열린 초안은 그 밖에 있어도 맨 위에 보여 줌
+    function railRows(list, max, more) {
+      const cur = list.find(d => d.id === currentDraftId);
+      let top = list.slice(0, max);
+      if (cur && !top.includes(cur)) top = [cur, ...top.slice(0, max - 1)];
+      const rest = list.length - top.length;
+      return top.map(draftRowHtml).join('') + (rest > 0 ? `<div class="rail-empty">${more(rest)}</div>` : '');
     }
     function renderDraftSelect() {
-      const box = document.getElementById('draft-list');
       if (!getWorkKey()) return;
-      const ST = { writing: '작성중', reviewed: '첨삭함', published: '발행' };
-      let list = draftList.slice(0, DRAFT_RAIL_MAX);
-      const cur = draftList.find(d => d.id === currentDraftId);
-      if (cur && !list.includes(cur)) list = [cur, ...list.slice(0, DRAFT_RAIL_MAX - 1)];
-      const rows = (currentDraftId ? [] : ['<button class="rail-item on" aria-current="true" onclick="pickDraft(0)"><span class="t">✏️ 새 초안 (아직 저장 안 됨)</span></button>'])
-        .concat(list.map(d => {
-          const on = d.id === currentDraftId;
-          return `<button class="rail-item${on ? ' on' : ''}"${on ? ' aria-current="true"' : ''} onclick="pickDraft(${Number(d.id)})" title="${escapeHtml(draftLabel(d))}"><span class="t">${escapeHtml(draftName(d))}</span><span class="d">${escapeHtml(formatKstDate(d.updated_at).slice(5).replace('-', '.'))}${d.status === 'published' ? ' · ' + ST.published : ''}</span></button>`;
-        }));
-      if (draftList.length > list.length) rows.push(`<div class="rail-empty">그 밖의 초안 ${draftList.length - list.length}개는 '초안 정리'에서 열 수 있습니다.</div>`);
-      box.innerHTML = rows.join('') || '<div class="rail-empty">저장된 초안이 없습니다.</div>';
+      const writing = draftList.filter(d => !isPublishedDraft(d)), published = draftList.filter(isPublishedDraft);
+      document.getElementById('draft-list').innerHTML = '<div class="rail-sub">작성 중</div>' +
+        (currentDraftId ? '' : '<button class="rail-item on" aria-current="true" onclick="pickDraft(0)"><span class="t">✏️ 새 초안 (아직 저장 안 됨)</span></button>') +
+        railRows(writing, DRAFT_RAIL_MAX, n => `그 밖의 초안 ${n}개는 '초안 정리'에서 열 수 있습니다.`) +
+        (currentDraftId && !writing.length ? '<div class="rail-empty">작성 중인 초안이 없습니다.</div>' : '');
+      // 접혀 있어도 지금 열어 둔 글이 발행 완료 글이면 그 줄은 보여 줌
+      document.getElementById('pub-sec').classList.toggle('hidden', !published.length);
+      document.getElementById('pub-toggle').setAttribute('aria-expanded', String(pubOpen));
+      document.getElementById('pub-toggle-t').textContent = `발행 완료 (${published.length})`;
+      document.getElementById('draft-pub-list').innerHTML = pubOpen
+        ? railRows(published, PUB_RAIL_MAX, n => `그 밖의 발행 완료 글 ${n}개는 '초안 정리'에서 열 수 있습니다.`)
+        : published.filter(d => d.id === currentDraftId).map(draftRowHtml).join('');
+      renderDraftBanner();
     }
+    function togglePublishedList() { pubOpen = !pubOpen; renderDraftSelect(); }
     async function pickDraft(id) {
       if (isNarrow()) setLeftOpen(false);
       if (!id || id === currentDraftId) return;
@@ -2757,14 +1790,13 @@
       } catch (e) {}
     }
 
+    // 상태(작성 중·발행 완료)는 여기 넣지 않음: 글을 고쳐 저장해도 상태는 그대로 (바꾸기는 saveDraftStatus)
     function collectDraft() {
       return {
         title: document.getElementById('draft-title').value,
         memo: document.getElementById('draft-memo').value,
         tags: '',
         body: document.getElementById('refined-output').value,
-        news: selectedNews ? { title: selectedNews.title, summary: selectedNews.summary, link: selectedNews.link } : null,
-        ...(currentPublishedUrl ? { published_url: currentPublishedUrl, status: 'published' } : {}),
         ...(lastAiRatio !== null ? { ai_ratio: lastAiRatio } : {})
       };
     }
@@ -2797,7 +1829,7 @@
             if (overwrite) {
               ({ status, data } = await draftApi('draft_save', { id: currentDraftId, force: true, draft }));
             } else {
-              applyDraft(data.draft, []);
+              applyDraft(data.draft);
               setDbStatus('최신본 불러옴', 'ok');
               return;
             }
@@ -2833,7 +1865,7 @@
       dbSaving = null;
     }
 
-    function applyDraft(d, reviews) {
+    function applyDraft(d) {
       suppressDbSave = true;
       try {
         document.getElementById('draft-title').value = d.title || '';
@@ -2843,21 +1875,12 @@
         handleBodyInput();
         lastGeneratedBody = d.body || '';
         lastAiRatio = typeof d.ai_ratio === 'number' ? d.ai_ratio : null;
-        currentPublishedUrl = d.published_url || '';
-        THREAD_POSTS = []; document.getElementById('th-posts').innerHTML = '';
         renderDraftMeta(null);
-        selectedNews = (d.news && d.news.title)
-          ? { id: `saved_${d.id}`, sector: '저장된 뉴스', title: d.news.title, summary: d.news.summary || '', link: d.news.link || '#', idea: '' }
-          : null;
-        renderNewsCard();
-        renderAttachedNews();
-        // 가장 최근 첨삭 결과 복원
-        const last = (reviews || [])[0];
-        reviewAcceptedChars = 0;
-        reviewState = last ? { ...last.result, review_id: last.id, decisions: last.decisions || {} } : null;
-        renderReview();
-        if (!last) document.getElementById('review-summary').textContent = REVIEW_HINT;
+        hidePublishBar();
+        document.getElementById('engine-badge').textContent = '';
         setCurrentDraft(d.id, d.updated_at);
+        const row = currentDraftRow();
+        if (row) Object.assign(row, { status: d.status, published_url: d.published_url });   // 다른 기기에서 바꾼 상태도 맞춤
         dbDirty = false;
         clearTimeout(dbSaveTimer);
         // 본문이 있으면 '본문', 없으면 '메모' 단계로
@@ -2883,431 +1906,214 @@
       }
       const { status, data } = res;
       if (status !== 200) { showToast(`⚠️ 초안을 불러오지 못했습니다. ${friendlyError(httpError(status, data))}`); refreshDraftList(); return; }
-      applyDraft(data.draft, data.reviews);
+      applyDraft(data.draft);
       renderDraftSelect();
       setDbStatus('서버 연결됨', 'ok');
       showToast('📂 초안을 불러왔습니다.');
     }
 
-    async function newDraft(skipFlush = false) {
+    async function newDraft(skipFlush = false, skipConfirm = false) {
       // 작업 키가 없으면 글은 이 브라우저에만 있어 지우면 되살릴 수 없음 → 먼저 확인
-      const hasText = ['draft-title', 'draft-memo', 'refined-output'].some(id => document.getElementById(id).value.trim());
-      if (!getWorkKey() && hasText &&
+      if (!skipConfirm && !getWorkKey() && hasDraftText() &&
           !confirm('지금 글은 이 브라우저에만 저장돼 있습니다.\n새 초안을 시작하면 지금 글은 지워집니다. 계속할까요?')) return;
       if (!skipFlush) await flushDbSave();
       await SlotImages.clear('local').catch(e => console.warn('담은 사진 지우기 실패:', e));
       closeSeq();
-      applyDraft({ id: null, title: '', memo: '', tags: '', body: '', news: null, updated_at: null }, []);
+      applyDraft({ id: null, title: '', memo: '', tags: '', body: '', updated_at: null });
       setCurrentDraft(null, null);
       try { localStorage.removeItem(SK('dad_studio_body')); } catch (e) {}
       saveLocalDraft();
       renderDraftSelect();
       setDbStatus(getWorkKey() ? '새 초안' : '이 브라우저에 저장', 'ok');
     }
+    function hasDraftText() { return ['draft-title', 'draft-memo', 'refined-output'].some(id => document.getElementById(id).value.trim()); }
 
-    // ---------- 스레드용 만들기 (발행한 블로그 글 → 스레드 게시물 1~3개) ----------
-    // var: 초안 불러오기(applyDraft)가 이 줄보다 먼저 정의돼 있어도 안전하게
-    var currentPublishedUrl = '';   // 이 초안의 발행 주소 (작업 키가 있으면 초안에 함께 저장)
-    var THREAD_POSTS = [];
-    var THREAD_POST_ID = null;      // 지난 글에서 만들 때 그 글 id (null이면 지금 쓰는 초안)
-    var THREADS_QUEUE = new Map(), threadsQueueReady = false;
-    function setThreadsSource(postId) {
-      const urlEl = document.getElementById('th-url'), src = document.getElementById('th-src');
-      THREAD_POST_ID = postId;
-      const a = postId ? ARCHIVES_CACHE.find(x => x.id === postId) : null;
-      urlEl.readOnly = !!a;
-      urlEl.value = a ? (a.link || '') : (currentPublishedUrl || '');
-      src.innerHTML = a ? `지난 글: <b>${escapeHtml(a.title)}</b> <span class="muted">(${escapeHtml(a.date.replace(/-/g, '.'))})</span>` : '지금 쓰는 초안 (발행한 뒤 만드세요)';
-      refreshThMark();
+    // ---------- 발행 완료 마감: 네이버에 올린 초안을 '발행 완료'로 옮기고 새 글 시작 (글은 지우지 않음) ----------
+    function showPublishBar() { if (!isPublishedDraft(currentDraftRow())) document.getElementById('publish-bar').classList.remove('hidden'); }
+    function hidePublishBar() { document.getElementById('publish-bar').classList.add('hidden'); }
+
+    // 상태(와 발행 주소)만 바꿔 저장. items: [{ id, status, published_url? }] → { done: 바뀐 초안 번호, error: 첫 오류 }
+    async function saveDraftStatus(items) {
+      const done = [];
+      let error = null;
+      for (let i = 0; i < items.length; i += 5) {   // 한꺼번에 몰리지 않게 5건씩
+        await Promise.all(items.slice(i, i + 5).map(async ({ id, ...draft }) => {
+          try {
+            const { status, data } = await draftApi('draft_save', { id, draft });
+            if (status !== 200) throw httpError(status, data);
+            done.push(id);
+            const row = draftList.find(d => d.id === id);
+            if (row) Object.assign(row, draft, data.updated_at ? { updated_at: data.updated_at } : {});
+            // 열려 있는 초안이면 다음 자동 저장이 '다른 기기에서 수정됨'으로 걸리지 않게 기준 시각을 맞춤
+            if (id === currentDraftId && Date.parse(data.updated_at) > (Date.parse(currentUpdatedAt) || 0)) setCurrentDraft(id, data.updated_at);
+          } catch (e) { error = error || e; }
+        }));
+      }
+      listRun++;
+      return { done, error };
     }
-    // 네이버 글 주소에서 글 번호(logNo)
-    function naverLogNo(u) {
-      const m = String(u || '').match(/blog\.naver\.com\/[^/?#]+\/(\d{6,})/) || String(u || '').match(/[?&]logNo=(\d{6,})/);
-      return m ? m[1] : '';
+
+    // 붙여 넣은 글에서 발행 주소만 골라냄. '' = 비움, null = 주소로 볼 수 없음
+    function readPublishUrl(raw) {
+      const t = String(raw || '').trim();
+      if (!t) return '';
+      const m = t.match(/https?:\/\/[^\s"'<>]+/i);
+      const url = m ? m[0] : /^(m\.)?blog\.naver\.com\/\S+$/i.test(t) ? `https://${t}` : '';
+      return url && safeUrl(url) !== '#' ? url : null;
     }
-    // '올렸음' 표시 대상: 지난 글이면 그 글, 지금 쓰는 초안이면 발행 주소와 같은 글(내 글 목록에 들어와 있을 때)
-    function thMarkTarget() {
-      if (THREAD_POST_ID) return THREAD_POST_ID;
-      const no = naverLogNo(document.getElementById('th-url').value.trim() || currentPublishedUrl);
-      if (!no) return null;
-      const a = ARCHIVES_CACHE.find(x => naverLogNo(x.link) === no);
-      return a ? a.id : null;
+
+    let publishing = false;
+    // ⋯ 메뉴: 발행 완료 글을 열어 둔 상태면 '작성 중으로 되돌리기'
+    function onPublishMenu() {
+      closeMore();
+      const row = currentDraftRow();
+      return isPublishedDraft(row) ? restoreDrafts([{ id: row.id, status: 'writing' }]) : openPublish();
     }
-    // 창 아래 '올렸음' 줄: 변환과 상관없이 늘 보여 줌 (예전에는 변환이 성공해야만 보였음)
-    function refreshThMark() {
-      const box = document.getElementById('th-mark'), text = document.getElementById('th-mark-text'), btn = document.getElementById('btn-th-mark');
-      const id = thMarkTarget();
-      const url = THREAD_POST_ID ? '' : (document.getElementById('th-url').value.trim() || currentPublishedUrl);
-      btn.className = 'btn btn-xs';
-      if (!id) {
-        if (!url) { box.classList.add('hidden'); return; }
-        box.classList.remove('hidden');
-        text.textContent = naverLogNo(url) ? '이 글은 아직 내 글 목록에 없습니다. 다음 날 아침 가져온 뒤 "지난 글 스레드"에서 올렸음을 표시할 수 있어요.' : '네이버 글 주소를 넣으면 올렸음을 표시할 수 있어요.';
-        btn.className = 'hidden';
+    function openPublish() {
+      if (!hasDraftText()) { showToast('발행 완료로 옮길 글이 없습니다.'); return; }
+      if (refineAc) { showToast('초안을 만드는 중입니다. 다 만든 뒤에 눌러 주세요.'); return; }
+      const server = !!getWorkKey(), row = currentDraftRow(), input = document.getElementById('pub-url');
+      input.value = (row && row.published_url) || '';
+      input.classList.remove('bad');
+      input.classList.toggle('hidden', !server);
+      document.getElementById('pub-info').textContent = server
+        ? "이 초안을 '발행 완료'로 옮기고 새 글을 시작합니다. 글은 지워지지 않고 왼쪽 서랍의 '발행 완료'에 남습니다."
+        : '작업 키가 없어 이 글은 이 브라우저에만 있습니다. [완료]를 누르면 화면의 글을 지우고 새 글을 시작합니다. 네이버에 잘 올라갔는지 먼저 확인해 주세요.';
+      document.getElementById('pub-status').textContent = '';
+      openModal('pub-modal', server && !matchMedia('(pointer: coarse)').matches ? '#pub-url' : '#btn-pub-ok');
+    }
+    function closePublish() { if (!publishing) closeModal('pub-modal'); }
+    async function confirmPublish() {
+      if (publishing) return;
+      const input = document.getElementById('pub-url'), st = document.getElementById('pub-status'), ok = document.getElementById('btn-pub-ok');
+      const server = !!getWorkKey(), url = server ? readPublishUrl(input.value) : '';
+      if (url === null) {
+        input.classList.add('bad');
+        st.textContent = '주소는 https://blog.naver.com/… 처럼 넣어 주세요. 비워 두고 [완료]를 눌러도 됩니다.';
+        input.focus();
         return;
       }
-      box.classList.remove('hidden');
-      if (!threadsQueueReady) { text.textContent = '올린 기록을 저장할 표가 아직 없습니다 (SQL 009 실행 필요).'; btn.className = 'hidden'; return; }
-      if (!getWorkKey()) {
-        text.textContent = '이 기기에는 작업 키(⚿)가 없어 올렸음 표시를 저장할 수 없습니다.';
-        btn.textContent = '작업 키 넣기'; btn.className = 'btn-sec btn-xs'; btn.onclick = () => { setWorkKey(); refreshThMark(); };
+      publishing = true;
+      ok.disabled = true;
+      st.textContent = '저장하는 중…';
+      let prev = null;
+      try {
+        if (server) prev = await publishCurrentDraft(url);
+      } catch (e) {
+        st.textContent = `⚠️ 옮기지 못했습니다. ${friendlyError(e)}`;
         return;
+      } finally {
+        publishing = false;
+        ok.disabled = false;
       }
-      const q = THREADS_QUEUE.get(id);
-      if (q && q.posted_at) {
-        text.textContent = `✓ ${formatKstDate(q.posted_at)}에 스레드에 올렸음으로 표시된 글입니다.`;
-        btn.textContent = '표시 지우기'; btn.className = 'btn-sec btn-xs'; btn.onclick = () => markThreadsPosted(id, false);
-      } else {
-        text.textContent = '스레드에 올리셨으면 표시해 두세요. "지난 글 스레드" 목록과 내 글 기억에 ✓로 보입니다.';
-        btn.textContent = '스레드에 올렸어요 ✓'; btn.onclick = () => markThreadsPosted(id, true);
+      closePublish();
+      await newDraft(true, true);
+      document.getElementById('canvas').scrollTop = 0;
+      if (!matchMedia('(pointer: coarse)').matches) document.getElementById('draft-title').focus({ preventScroll: true });
+      if (!prev) { showToast('✅ 마무리했습니다. 새 글을 시작해 보세요.'); return; }
+      showToast("✅ '발행 완료'로 옮겼습니다. 새 글을 시작해 보세요.", { label: '되돌리기', run: () => restoreDrafts([prev], prev.id) });
+      refreshDraftList();
+    }
+    // 화면의 글을 끝까지 저장한 다음 상태만 바꿈 → 되돌릴 때 쓸 이전 상태
+    async function publishCurrentDraft(url) {
+      const before = JSON.stringify(collectDraft());
+      await flushDbSave(!currentDraftId);   // 서버에 아직 없는 초안이면 이때 만들어짐
+      if (dbDirty || !currentDraftId) throw new Error('글을 서버에 저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.');
+      if (JSON.stringify(collectDraft()) !== before) throw new Error('다른 기기에서 고친 최신 글을 불러왔습니다. 내용을 확인한 뒤 다시 눌러 주세요.');
+      const id = currentDraftId;
+      if (!currentDraftRow()) {   // 방금 만들어져 아직 목록에 없는 초안
+        const d = collectDraft();
+        draftList.unshift({ id, title: d.title, memo: d.memo.slice(0, 80), status: 'writing', updated_at: currentUpdatedAt, created_at: currentUpdatedAt });
       }
+      const row = currentDraftRow(), prev = { id, status: row.status || 'writing', published_url: row.published_url || '' };
+      const { error } = await saveDraftStatus([{ id, status: 'published', ...(url || prev.published_url ? { published_url: url } : {}) }]);
+      if (error) throw error;
+      return prev;
     }
-    // 형식·길이·말투 고르기 (고르기만 함. AI는 [만들기]를 눌러야 부름). 마지막 선택은 이 브라우저에 기억
-    // 형식: 이야기 1편 + 링크 = hook_plus (2026-12-03 사용자 선택 "바로 F": 핵심 하나 공개, 마지막 줄 질문, 첫 줄 후보 6개·★ 추천 2개)
-    //       3편 이내 타래 = hook3 (끊는 이야기). 예전 hook_link·story_link·thread3·user_skill은 서버 코드에만 남김(되돌리기·비교용)
-    const TH_DEFAULTS = { 'th-format': 'hook_plus', 'th-len': 'normal', 'th-tone': 'casual' };
-    function segVal(id) { const b = document.querySelector(`#${id} button.on`); return b ? b.dataset.v : TH_DEFAULTS[id]; }
-    function segSet(id, v) { document.querySelectorAll(`#${id} button`).forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', String(b.dataset.v === v)); }); }
-    function segPick(e) {
-      const b = e.target.closest('button[data-v]'); if (!b) return;
-      const id = b.parentElement.id; segSet(id, b.dataset.v);
-      try { localStorage.setItem(`th_opt_${id}`, b.dataset.v); } catch (err) {}
+    // '작성 중'으로 되돌리기 (⋯ 메뉴, 알림의 [되돌리기]). openId: 되돌린 뒤 다시 열 초안
+    async function restoreDrafts(items, openId) {
+      const { done, error } = await saveDraftStatus(items);
+      keepAsWriting(publishedMatches().map(h => h.id).filter(id => done.includes(id)));   // 곧바로 다시 '이미 발행된 초안'으로 잡히지 않게
+      renderDraftSelect();
+      if (openId && done.includes(openId)) await onDraftSelect(String(openId));
+      showToast(error ? `⚠️ 되돌리지 못했습니다. ${friendlyError(error)}` : `초안 ${done.length}건을 '작성 중'으로 되돌렸습니다.`);
+      refreshDraftList();
     }
-    function initThreadOpts() {
-      Object.keys(TH_DEFAULTS).forEach(id => {
-        let v = null; try { v = localStorage.getItem(`th_opt_${id}`); } catch (e) {}
-        segSet(id, v && document.querySelector(`#${id} button[data-v="${v}"]`) ? v : TH_DEFAULTS[id]);
+
+    // ---------- 이미 발행된 초안 찾기: 작성 중 초안의 제목 ↔ 내 블로그 공개 글(ARCHIVES_CACHE) ----------
+    // 비교용 제목 키: 띄어쓰기·기호·대소문자 차이를 없앰
+    function draftTitleKey(t) { return String(t || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); }
+    // ① 제목 키가 같은 글 ② 없으면 아주 비슷한 글 (숫자까지 같고, 초안을 만든 날 이후에 발행된 글만)
+    // 번호만 다른 연재(ep2 ↔ ep3)는 숫자가 달라 짝짓지 않음
+    function findPublishedMatch(title, posts, draftDay) {
+      const key = draftTitleKey(title);
+      if (key.length < 4) return null;
+      const list = (posts || []).map(p => ({ p, k: p.key || draftTitleKey(p.title) }));
+      const same = list.find(x => x.k === key);
+      if (same) return same.p;
+      if (key.length < 8) return null;
+      const nums = (s) => (s.match(/\d+/g) || []).join(',');
+      const pairs = (s) => { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const g = s.slice(i, i + 2); m.set(g, (m.get(g) || 0) + 1); } return m; };
+      const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+      const inOrder = (a, b) => { let i = 0; for (const c of b) if (c === a[i]) i++; return i >= a.length; };   // b에서 몇 글자만 빼면 a (조사 하나 차이)
+      const keyNums = nums(key), keyPairs = pairs(key);
+      let best = null, bestScore = 0;
+      for (const { p, k } of list) {
+        const [a, b] = k.length <= key.length ? [k, key] : [key, k], ratio = a.length / b.length;
+        if (a.length < 8 || ratio < 0.8 || nums(k) !== keyNums) continue;
+        if (isDay(draftDay) && isDay(p.date) && p.date < draftDay) continue;
+        let hit = 0;
+        pairs(k).forEach((n, g) => { hit += Math.min(n, keyPairs.get(g) || 0); });
+        const score = b.includes(a) || (ratio >= 0.9 && inOrder(a, b)) ? 1 : (2 * hit) / (a.length + b.length - 2);
+        if (score >= 0.9 && score > bestScore) { best = p; bestScore = score; }
+      }
+      return best;
+    }
+    // 사용자가 직접 '작성 중'으로 되돌린 초안은 다시 묻지 않음 (이 브라우저에 기억)
+    function keptWriting() { try { return new Set(JSON.parse(localStorage.getItem(LS.keep) || '[]')); } catch (e) { return new Set(); } }
+    function keepAsWriting(ids) {
+      if (!ids.length) return;
+      try { localStorage.setItem(LS.keep, JSON.stringify([...new Set([...keptWriting(), ...ids])].slice(-200))); } catch (e) {}
+    }
+    function publishedMatches() {
+      const keep = keptWriting();
+      return draftList.filter(d => !isPublishedDraft(d) && !keep.has(d.id)).flatMap(d => {
+        const post = findPublishedMatch(d.title, ARCHIVES_CACHE, formatKstDate(d.created_at));
+        return post ? [{ id: d.id, name: draftName(d), url: post.link }] : [];
       });
     }
-    function showThreadsHint() {
-      document.getElementById('th-posts').innerHTML = '<div class="th-hint">형식·길이·말투를 고른 뒤 <b>[만들기]</b>를 눌러 주세요. 누르기 전에는 만들지 않습니다. (10초쯤 걸립니다)</div>';
+    let tidying = false;
+    function renderDraftBanner() {
+      const hits = getWorkKey() ? publishedMatches() : [];
+      document.getElementById('draft-banner').innerHTML = hits.length
+        ? `<div class="rail-banner"><span>이미 발행된 초안 ${hits.length}건</span><span aria-hidden="true">·</span><button onclick="tidyPublished()"${tidying ? ' disabled' : ''} title="${escapeHtml(`'발행 완료'로 옮길 초안\n${hits.map(h => `· ${h.name}`).join('\n')}`)}">${tidying ? '정리하는 중…' : '한 번에 정리'}</button></div>`
+        : '';
     }
-    function openThreads() {
-      if (bodyEl().value.trim().length < 50) { showToast('스레드로 바꿀 본문을 먼저 써 주세요 (50자 이상).'); return; }
-      if (THREAD_POST_ID) { THREAD_POSTS = []; }
-      setThreadsSource(null);
-      initThreadOpts();
-      if (!THREAD_POSTS.length) { document.getElementById('th-status').textContent = ''; showThreadsHint(); }
-      openModal('th-modal', currentPublishedUrl ? '#btn-th-make' : '#th-url');
-    }
-    // 내 글 기억·지난 글 목록에서: 창만 열고, 형식·길이를 고른 뒤 [만들기]를 눌러야 변환
-    function openThreadsForPost(id) {
-      closeThreadsQueue();
-      THREAD_POSTS = [];
-      setThreadsSource(id);
-      const q = THREADS_QUEUE.get(id);
-      document.getElementById('th-status').textContent = q && q.posted_at ? `이미 ${formatKstDate(q.posted_at)}에 올린 글입니다.` : '';
-      initThreadOpts();
-      showThreadsHint();
-      openModal('th-modal', '#btn-th-make');
-    }
-    async function loadThreadsQueue() {
-      try {
-        const res = await fetch(WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'threads_queue_get' }) });
-        const data = await res.json();
-        threadsQueueReady = !!data.ready;
-        THREADS_QUEUE = new Map((data.queue || []).map(r => [r.post_id, r]));
-        if (lastMemIds && lastMemIds.length) renderMemoryCards(lastMemIds);
-        if (!document.getElementById('th-modal').classList.contains('hidden')) refreshThMark();
-      } catch (e) { console.warn('스레드 기록 불러오기 실패:', e); }
-    }
-    // 다른 기기(휴대폰 등)에서 바꾼 표시를 반영: 이 창으로 돌아올 때 다시 불러옴 (1분에 한 번까지)
-    let threadsQueueLoadedAt = Date.now();
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState !== 'visible' || Date.now() - threadsQueueLoadedAt < 60000) return;
-      threadsQueueLoadedAt = Date.now();
-      loadThreadsQueue().then(() => { if (!document.getElementById('tq-modal').classList.contains('hidden')) renderThreadsQueue(); });
-    });
-    function threadsBadge(id) {
-      const q = THREADS_QUEUE.get(id);
-      return q && q.posted_at ? `<span class="tq-badge">스레드 ✓ ${escapeHtml(formatKstDate(q.posted_at).slice(5).replace('-', '.'))}</span>` : '';
-    }
-    async function markThreadsPosted(postId = thMarkTarget(), posted = true) {
-      if (!postId) return;
-      if (!getWorkKey()) { showToast('이 기기에는 작업 키(⚿)가 없어 올렸음 표시를 저장할 수 없습니다. 왼쪽 ☰ 서랍 아래 ⚿ 작업 키에서 넣어 주세요.'); return; }
-      let res;
-      try { res = await draftApi('threads_mark', { post_id: postId, posted }); }
-      catch (e) { showToast(`⚠️ 저장하지 못했습니다. ${friendlyError(e)}`); return; }
-      const { status, data } = res;
-      if (status !== 200 || !data.mark) { showToast(`⚠️ 저장하지 못했습니다. ${friendlyError(httpError(status, data))}`); return; }
-      THREADS_QUEUE.set(postId, { ...(THREADS_QUEUE.get(postId) || { post_id: postId }), posted_at: data.mark.posted_at });
-      if (lastMemIds && lastMemIds.length) renderMemoryCards(lastMemIds);
-      if (!document.getElementById('tq-modal').classList.contains('hidden')) renderThreadsQueue();
-      if (!document.getElementById('th-modal').classList.contains('hidden')) refreshThMark();
-      showToast(posted ? '✓ 스레드에 올렸음으로 표시했습니다.' : '올림 표시를 지웠습니다.');
-    }
-
-    // ---------- 지난 글 스레드: 발행일 최신순 목록 + '아직 안 올린 글만' ----------
-    // (예전의 AI 분류 순서·오늘 추천은 화면에서 뺌. 서버 threads_queue_build 코드와 분류 기록은 그대로 둠)
-    let tqOnlyUnposted = true;
-    function tqRow(r) {
-      const p = r.q.posted_at;
-      return `<div class="tq-row${p ? ' posted' : ''}">
-        <div class="t"><b title="${escapeHtml(r.a.title)}">${escapeHtml(r.a.title)}</b><span class="m">${escapeHtml(r.a.date.replace(/-/g, '.'))}</span></div>
-        ${p ? `<span class="ok">✓ ${escapeHtml(formatKstDate(p).slice(5).replace('-', '.'))} 올림</span><button class="link" onclick="markThreadsPosted(${r.a.id}, false)">표시 지우기</button>`
-            : `<button class="link tq-mark" onclick="markThreadsPosted(${r.a.id}, true)" title="변환 없이 올렸음으로 표시">올렸음 ✓</button>`}
-        <button class="btn-sec btn-xs" onclick="openThreadsForPost(${r.a.id})">스레드용</button>
-      </div>`;
-    }
-    function renderThreadsQueue() {
-      const st = document.getElementById('tq-status'), today = document.getElementById('tq-today'), list = document.getElementById('tq-list');
-      today.innerHTML = '';
-      if (!threadsQueueReady) { st.textContent = '스레드 기록 표가 아직 없습니다. SQL 009를 실행해야 올린 기록을 저장할 수 있습니다.'; list.innerHTML = ''; return; }
-      const rows = ARCHIVES_CACHE.filter(a => a.link).map(a => ({ a, q: THREADS_QUEUE.get(a.id) || {} }))
-        .sort((x, y) => y.a.date.localeCompare(x.a.date));
-      const posted = rows.filter(r => r.q.posted_at).length;
-      const shown = tqOnlyUnposted ? rows.filter(r => !r.q.posted_at) : rows;
-      st.innerHTML = `지난 글 ${rows.length}편 중 <b>${posted}편</b> 올림 · 안 올린 글 ${rows.length - posted}편
-        <label class="tq-filter"><input type="checkbox" ${tqOnlyUnposted ? 'checked' : ''} onchange="tqOnlyUnposted = this.checked; renderThreadsQueue()"> 아직 안 올린 글만 보기</label>` +
-        (getWorkKey() ? '' : '<div class="tq-warn">이 기기에는 작업 키(⚿)가 없어 올렸음 표시를 저장할 수 없습니다. <button class="link" onclick="setWorkKey(); renderThreadsQueue()">작업 키 넣기</button></div>');
-      list.innerHTML = shown.length ? shown.map(tqRow).join('') : '<div class="empty">모든 글을 올렸습니다 🎉</div>';
-    }
-    async function openThreadsQueue() {
-      openModal('tq-modal');
-      document.getElementById('tq-status').textContent = '불러오는 중…';
-      await loadThreadsQueue();
-      renderThreadsQueue();
-    }
-    function closeThreadsQueue() { closeModal('tq-modal'); }
-    async function buildThreadsQueue() {
-      if (!getWorkKey()) { showToast('분류는 작업 키(⚿)를 설정해야 저장됩니다.'); return; }
-      document.getElementById('tq-status').textContent = 'AI가 지난 글을 분류하는 중… (20~40초)';
-      const { status, data } = await draftApi('threads_queue_build', {}).catch(e => ({ status: 0, data: { error: friendlyError(e) } }));
-      if (status !== 200) { document.getElementById('tq-status').textContent = `⚠️ 분류하지 못했습니다. ${status ? friendlyError(httpError(status, data)) : data.error}`; return; }
-      showToast(`📋 지난 글 ${data.classified}편을 분류했습니다.`);
-      await loadThreadsQueue();
-      renderThreadsQueue();
-    }
-    function closeThreads() { closeModal('th-modal'); }
-    const charLen = (s) => [...String(s)].length;
-    async function makeThreads() {
-      const urlEl = document.getElementById('th-url'), st = document.getElementById('th-status'), btn = document.getElementById('btn-th-make');
-      const url = urlEl.value.trim();
-      const postId = THREAD_POST_ID;
-      if (!postId) {
-        if (url && !/^https?:\/\/\S+$/.test(url)) { urlEl.classList.add('bad'); st.textContent = '블로그 주소가 올바르지 않습니다.'; return; }
-        if (!url && !confirm('블로그 주소 없이 만들까요? (링크 없이 스레드 글만 만듭니다)')) { urlEl.focus(); return; }
-        if (url !== currentPublishedUrl) { currentPublishedUrl = url; scheduleDbSave(); }
-        refreshThMark();
-      }
-      btn.disabled = true; st.textContent = '스레드용 글을 만드는 중… (10초쯤)';
-      try {
-        const opts = { tone: segVal('th-tone'), length: segVal('th-len'), format: segVal('th-format') };
-        const res = await fetch(WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(postId
-          ? { type: 'threads_draft', post_id: postId, ...opts }
-          : { type: 'threads_draft', title: document.getElementById('draft-title').value, body: bodyEl().value, blog_url: url, ...opts }) });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw httpError(res.status, data);
-        THREAD_POSTS = data.posts.map(p => p.text);
-        THREAD_FORMAT = data.format || opts.format;
-        st.textContent = `게시물 ${THREAD_POSTS.length}개${THREAD_POSTS.length > 1 ? ' — 1편을 올린 뒤 나머지는 그 아래 답글로 이어 올리세요' : ''}. 글은 눌러서 바로 고칠 수 있습니다.`;
-        renderThreads(data.limit || 500, data);
-      } catch (e) {
-        console.warn('스레드 만들기 실패:', e);
-        st.textContent = `⚠️ 만들지 못했습니다. ${friendlyError(e)}`;
-      } finally { btn.disabled = false; }
-    }
-    var THREAD_FORMAT = 'hook_plus', THREAD_TAG = '', THREAD_HOOKS = [], THREAD_FIRST0 = '', THREAD_PICKS = new Map();
-    // 1편의 첫 단락(첫 빈 줄 앞)을 고른 첫 줄로 바꿈. i < 0 이면 처음 만든 첫 줄로
-    function firstPara(t) { const k = t.indexOf('\n\n'); return k >= 0 ? t.slice(0, k) : t; }
-    function pickHook(i) {
-      const t = THREAD_POSTS[0];
-      if (t === undefined) return;
-      const hook = i < 0 ? THREAD_FIRST0 : THREAD_HOOKS[i];
-      if (!hook) return;
-      THREAD_POSTS[0] = hook + t.slice(firstPara(t).length);
-      const tx = document.querySelector('#th-posts .th-post .tx');
-      if (tx) tx.innerText = THREAD_POSTS[0];
-      updateThreadCount(0, THREAD_LIMIT);
-      document.querySelectorAll('#th-hooks button').forEach(b => b.classList.toggle('on', Number(b.dataset.i) === i));
-    }
-    var THREAD_LIMIT = 500;
-    function copyThreadTag() { navigator.clipboard.writeText(THREAD_TAG).then(() => showToast('주제 태그를 복사했습니다.'), e => showToast(`⚠️ 복사 실패: ${e.message}`)); }
-    function renderThreads(limit, data = {}) {
-      THREAD_TAG = data.topic_tag || '';
-      THREAD_LIMIT = limit;
-      THREAD_HOOKS = (data.hooks || []).filter(Boolean);
-      // ★ 추천 2개 (hook_plus): 번호 → 이유
-      THREAD_PICKS = new Map((data.hook_picks || []).filter(p => THREAD_HOOKS[p.index]).map(p => [p.index, p.reason || '']));
-      THREAD_FIRST0 = THREAD_POSTS.length ? firstPara(THREAD_POSTS[0]) : '';
-      const squash = (x) => String(x).replace(/\s+/g, '');
-      const hooksHtml = THREAD_HOOKS.length ? `<div class="th-hooks" id="th-hooks"><span class="k">첫 줄 바꾸기 — 누르면 1편 첫 줄이 바뀝니다</span>` +
-        THREAD_HOOKS.map((h, i) => {
-          const pick = THREAD_PICKS.get(i);
-          return `<button data-i="${i}" class="${squash(h) === squash(THREAD_FIRST0) ? 'on' : ''}${pick !== undefined ? ' pick' : ''}" onclick="pickHook(${i})">${pick !== undefined ? '<span class="star" aria-label="추천">★</span> ' : ''}${escapeHtml(h)}${pick ? `<span class="why">추천 이유: ${escapeHtml(pick)}</span>` : ''}</button>`;
-        }).join('') +
-        (THREAD_HOOKS.some(h => squash(h) === squash(THREAD_FIRST0)) ? '' : `<button data-i="-1" class="on" onclick="pickHook(-1)">처음 만든 첫 줄: ${escapeHtml(THREAD_FIRST0.replace(/\n/g, ' '))}</button>`) +
-        '</div>' : '';
-      const lab = (i) => ['story_link', 'hook_link', 'hook_plus'].includes(THREAD_FORMAT) ? (i === THREAD_POSTS.length - 1 && data.has_link ? `${i + 1}편 · 링크` : `${i + 1}편 · 이야기`) : `${i + 1}편`;
-      const extra = [
-        THREAD_TAG ? `<span>주제 태그 후보: <b>${escapeHtml(THREAD_TAG)}</b> <button class="link" onclick="copyThreadTag()">복사</button></span>` : '',
-        data.image_hint ? `<span>같이 올리면 좋을 사진: ${escapeHtml(data.image_hint)}</span>` : '',
-        data.check_memo ? `<span>더 적으면 좋을 내용: ${escapeHtml(data.check_memo).replace(/\n/g, ' · ')}</span>` : '',
-        (data.unknown_numbers || []).length ? `<span class="warn">⚠️ 원문에서 찾지 못한 숫자: ${data.unknown_numbers.map(escapeHtml).join(', ')} — 올리기 전에 꼭 확인해 주세요</span>` : ''
-      ].filter(Boolean).join('');
-      document.getElementById('th-posts').innerHTML = (extra ? `<div class="th-extra">${extra}</div>` : '') + hooksHtml + THREAD_POSTS.map((t, i) => `
-        <div class="th-post">
-          <span class="lab">${lab(i)}</span>
-          <div class="tx" contenteditable="plaintext-only" oninput="THREAD_POSTS[${i}] = this.innerText; updateThreadCount(${i}, ${limit})">${escapeHtml(t)}</div>
-          <div class="ft"><span id="th-count-${i}">${i + 1}/${THREAD_POSTS.length} · ${charLen(t)}/${limit}자</span>
-            <button class="btn-sec btn-xs" onclick="copyThread(${i})">복사</button></div>
-        </div>`).join('');
-      THREAD_POSTS.forEach((_, i) => updateThreadCount(i, limit));
-    }
-    function updateThreadCount(i, limit) {
-      const el = document.getElementById(`th-count-${i}`), n = charLen(THREAD_POSTS[i]);
-      el.textContent = `${i + 1}/${THREAD_POSTS.length} · ${n}/${limit}자${n > limit ? ' — 너무 깁니다' : ''}`;
-      el.className = n > limit ? 'over' : '';
-    }
-    async function copyThread(i) {
-      try { await navigator.clipboard.writeText(THREAD_POSTS[i].trim()); showToast(`📋 ${i + 1}번째 게시물을 복사했습니다. 스레드에 붙여 넣으세요.`); }
-      catch (e) { showToast(`⚠️ 복사 실패: ${e.message}`); }
-    }
-
-    // ---------- 스레드 성과 (블로그 주인 전용: Worker가 매일 아침 Threads API로 모은 숫자) ----------
-    let TS_DATA = null;
-    function closeThreadsStats() { closeModal('ts-modal'); }
-    async function openThreadsStats() {
-      openModal('ts-modal');
-      const st = document.getElementById('ts-status'), body = document.getElementById('ts-body');
-      if (!getWorkKey()) { st.innerHTML = '스레드 성과는 작업 키(⚿)가 있는 기기에서만 볼 수 있습니다. <button class="link" onclick="setWorkKey(); openThreadsStats()">작업 키 넣기</button>'; body.innerHTML = ''; return; }
-      st.textContent = '불러오는 중…';
-      const { status, data } = await draftApi('threads_insights_get').catch(e => ({ status: 0, data: { error: friendlyError(e) } }));
-      if (status !== 200) { st.textContent = `⚠️ 불러오지 못했습니다. ${status ? friendlyError(httpError(status, data)) : data.error}`; body.innerHTML = ''; return; }
-      TS_DATA = data;
-      renderThreadsStats();
-    }
-    async function connectThreads() {
-      const { status, data } = await draftApi('threads_connect_start').catch(e => ({ status: 0, data: { error: friendlyError(e) } }));
-      if (status !== 200) { showToast(`⚠️ 스레드 연결을 시작하지 못했습니다. ${status ? friendlyError(httpError(status, data)) : data.error}`); return; }
-      window.open(data.url, '_blank', 'noopener');
-      document.getElementById('ts-status').textContent = '새 탭에서 Threads 허용을 마치면 이 창으로 돌아와 [새로 보기]를 눌러 주세요.';
-    }
-    async function collectThreadsNow(btn) {
-      if (btn) btn.disabled = true;
-      document.getElementById('ts-status').textContent = '스레드에서 숫자를 모으는 중… (10~20초)';
-      const { status, data } = await draftApi('threads_collect_now').catch(e => ({ status: 0, data: { error: friendlyError(e) } }));
-      if (status !== 200) { document.getElementById('ts-status').textContent = `⚠️ 모으지 못했습니다. ${status ? friendlyError(httpError(status, data)) : data.error}`; if (btn) btn.disabled = false; return; }
-      const r = data.result || {};
-      showToast(r.skipped ? '아직 스레드가 연결되지 않았습니다.' : `📊 게시물 ${(r.posts || 0) + (r.chain || 0)}개, 숫자 ${r.measured || 0}개를 모았습니다.`);
-      openThreadsStats();
-    }
-    const tsNum = (v) => v === null || v === undefined ? '–' : Number(v).toLocaleString('ko-KR');
-    const tsAvg = (list, k) => { const v = list.map(x => x[k]).filter(x => typeof x === 'number'); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-    const tsSum = (list, k) => list.reduce((a, x) => a + (Number(x[k]) || 0), 0);
-    function tsCard(label, cur, prev, fmt = (v) => tsNum(v === null ? null : Math.round(v))) {
-      let d = '';
-      if (cur !== null && prev !== null && prev !== undefined) {
-        const diff = cur - prev;
-        d = `<div class="d ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">지난 7일 대비 ${diff > 0 ? '+' : ''}${fmt(diff)}</div>`;
-      } else if (cur !== null) d = '<div class="d">비교할 지난 주 숫자 없음</div>';
-      return `<div class="ts-card"><div class="k">${label}</div><div class="v">${cur === null ? '–' : fmt(cur)}</div>${d}</div>`;
-    }
-    function renderThreadsStats() {
-      const st = document.getElementById('ts-status'), body = document.getElementById('ts-body'), d = TS_DATA || {};
-      if (!d.ready) { st.textContent = '스레드 숫자를 저장할 표가 아직 없습니다. Supabase에서 SQL 010을 먼저 실행해 주세요.'; body.innerHTML = ''; return; }
-      if (!d.configured) { st.textContent = 'Worker에 스레드 앱 정보(THREADS_APP_ID · THREADS_APP_SECRET · TOKEN_ENC_KEY)가 아직 없습니다. 안내 문서대로 넣은 뒤 연결해 주세요.'; body.innerHTML = ''; return; }
-      const c = d.connection;
-      if (!c) { st.innerHTML = '아직 스레드가 연결되지 않았습니다. <button class="btn btn-xs" onclick="connectThreads()">스레드 연결</button> <button class="link" onclick="openThreadsStats()">새로 보기</button>'; body.innerHTML = ''; return; }
-      const days = c.expires_at ? Math.round((Date.parse(c.expires_at) - Date.now()) / 864e5) : null;
-      st.innerHTML = `<div class="ts-conn"><span>@${escapeHtml(c.username || '')} 연결됨</span>
-        <span>마지막 수집 ${c.last_collect_at ? escapeHtml(formatKstDate(c.last_collect_at)) + ' ' + new Date(c.last_collect_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' }) : '아직 없음'}</span>
-        <span>토큰 ${days === null ? '' : days > 0 ? `${days}일 남음 (매주 자동 갱신)` : '만료 — 다시 연결해 주세요'}</span>
-        <button class="btn-sec btn-xs" onclick="collectThreadsNow(this)">지금 모으기</button>
-        <button class="link" onclick="connectThreads()">다시 연결</button>
-        ${c.last_error ? `<span class="err">마지막 수집 때 문제: ${escapeHtml(c.last_error)}</span>` : ''}</div>`;
-
-      // 타래(첫 편 + 이어진 편) 단위로 묶기
-      const roots = new Map();
-      for (const p of d.posts || []) if (!p.is_chain) roots.set(p.media_id, { root: p, parts: [] });
-      for (const p of d.posts || []) if (p.is_chain && roots.has(p.root_id)) roots.get(p.root_id).parts.push(p);
-      const threads = [...roots.values()].map(t => ({ ...t, parts: t.parts.sort((a, b) => String(a.posted_at).localeCompare(String(b.posted_at))) }))
-        .sort((a, b) => String(b.root.posted_at).localeCompare(String(a.root.posted_at)));
-      const age = (t) => (Date.now() - Date.parse(t.root.posted_at)) / 864e5;
-      const m = (t) => t.root.metrics || {};
-      const cur = threads.filter(t => age(t) < 7), prev = threads.filter(t => age(t) >= 7 && age(t) < 14);
-      const curM = cur.map(m).filter(x => x.media_id), prevM = prev.map(m).filter(x => x.media_id);
-      // 계정 숫자: 최근 7일 / 그 전 7일 (한국 날짜)
-      const kday = (n) => formatKstDate(new Date(Date.now() - n * 864e5).toISOString());
-      const acc = d.account || [];
-      const inRange = (a, from, to) => a.metric_date >= kday(from) && a.metric_date < kday(to);
-      const acc7 = acc.filter(a => inRange(a, 7, 0)), acc14 = acc.filter(a => inRange(a, 14, 7));
-      const fol = acc.filter(a => typeof a.followers_count === 'number');
-      const folNow = fol.length ? fol[fol.length - 1].followers_count : null;
-      const folWeek = [...fol].reverse().find(a => a.metric_date <= kday(7));   // 7일 전(또는 그 전) 마지막 값
-      const clicks = new Map();
-      acc7.forEach(a => (a.clicks || []).forEach(x => clicks.set(x.link_url, (clicks.get(x.link_url) || 0) + x.value)));
-      const clickTotal = [...clicks.values()].reduce((a, b) => a + b, 0);
-      const clicksPrev = acc14.reduce((s, a) => s + (a.clicks || []).reduce((t, x) => t + x.value, 0), 0);
-      const hasAcc7 = acc7.some(a => typeof a.views === 'number');
-
-      let html = `<div class="ts-sec">최근 7일 (첫 편 기준 평균, 숫자가 작으면 2~3주 평균으로 보세요)</div><div class="ts-cards">
-        ${tsCard('올린 타래', cur.length, threads.length ? prev.length : null)}
-        ${tsCard('평균 조회', tsAvg(curM, 'views'), prevM.length ? tsAvg(prevM, 'views') : null)}
-        ${tsCard('평균 좋아요', tsAvg(curM, 'likes'), prevM.length ? tsAvg(prevM, 'likes') : null, (v) => v === null ? '–' : (Math.round(v * 10) / 10).toString())}
-        ${tsCard('평균 답글', tsAvg(curM, 'replies'), prevM.length ? tsAvg(prevM, 'replies') : null, (v) => v === null ? '–' : (Math.round(v * 10) / 10).toString())}
-        ${tsCard('링크 클릭 (계정 전체)', hasAcc7 ? clickTotal : null, acc14.length ? clicksPrev : null)}
-        ${tsCard('팔로워', folNow, folWeek ? folWeek.followers_count : null)}
-      </div>`;
-      if (clicks.size) html += `<div class="ts-sec">링크별 클릭 (최근 7일)</div><div class="ts-wrap"><table class="ts-table"><tr><th class="t">주소</th><th>클릭</th></tr>` +
-        [...clicks].sort((a, b) => b[1] - a[1]).map(([u, v]) => `<tr><td class="t"><a href="${escapeHtml(safeUrl(u))}" target="_blank" rel="noopener noreferrer">${escapeHtml(u)}</a></td><td>${tsNum(v)}</td></tr>`).join('') + '</table></div>';
-      html += `<div class="ts-sec">게시물별 (최근 35일 · 숫자는 가장 최근에 모은 값)</div>`;
-      html += threads.length ? `<div class="ts-wrap"><table class="ts-table"><tr><th class="t">올린 날 · 첫 줄</th><th>조회</th><th>좋아요</th><th>답글</th><th>리포스트</th><th>공유</th><th>이어진 편 조회</th></tr>` +
-        threads.map(t => {
-          const r = m(t), first = String(t.root.text_head || '').split('\n').find(l => l.trim()) || '(글 없음)';
-          const partsV = t.parts.map((p, i) => `${i + 2}편 ${tsNum(p.metrics && p.metrics.views)}`).join(' · ');
-          const link = (t.root.link_urls || []).length || t.parts.some(p => (p.link_urls || []).length) ? ' 🔗' : '';
-          return `<tr><td class="t"><a href="${escapeHtml(safeUrl(t.root.permalink || '#'))}" target="_blank" rel="noopener noreferrer">${escapeHtml(first.slice(0, 60))}</a>${link}<span class="m">${escapeHtml(formatKstDate(t.root.posted_at))}${t.parts.length ? ` · ${t.parts.length + 1}편 타래` : ''}${r.snapshot_date ? ` · ${escapeHtml(r.snapshot_date.slice(5).replace('-', '.'))} 기준` : ''}</span></td>
-            <td>${tsNum(r.views)}</td><td>${tsNum(r.likes)}</td><td>${tsNum(r.replies)}</td><td>${tsNum(r.reposts)}</td><td>${tsNum(r.shares)}</td><td>${escapeHtml(partsV || '–')}</td></tr>`;
-        }).join('') + '</table></div>' : '<div class="empty">아직 모은 게시물이 없습니다. [지금 모으기]를 눌러 보세요.</div>';
-      body.innerHTML = '<div id="ts-sched" class="ts-sched"></div>' + html;
-      loadThreadsSchedule();
-    }
-
-    // ---------- 스레드 예약 게시 (블로그 주인 전용: Worker가 15분마다 시간이 된 글을 올림, SQL 012) ----------
-    const SCHED_LABEL = { scheduled: '예약됨', publishing: '올리는 중', posted: '올라감', failed: '실패', cancelled: '취소됨' };
-    const kstTime = (iso) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' });
-    async function loadThreadsSchedule() {
-      const box = document.getElementById('ts-sched');
-      if (!box) return;
-      const { status, data } = await draftApi('threads_schedule_list').catch(e => ({ status: 0, data: { error: friendlyError(e) } }));
-      if (status === 403) { box.innerHTML = ''; return; }
-      if (status === 503 && data.code === 'table_missing') { box.innerHTML = '<div class="ts-sec">예약 게시</div><div class="empty">예약 글을 저장할 표가 아직 없습니다 (Supabase에서 SQL 012 실행).</div>'; return; }
-      if (status !== 200) { box.innerHTML = `<div class="ts-sec">예약 게시</div><div class="empty">⚠️ 예약 목록을 불러오지 못했습니다. ${escapeHtml(status ? friendlyError(httpError(status, data)) : data.error)}</div>`; return; }
-      const posts = data.posts || [];
-      const upcoming = posts.filter(p => p.status === 'scheduled' || p.status === 'publishing').sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
-      const recent = posts.filter(p => !upcoming.includes(p)).slice(0, 5);
-      const rows = [...upcoming, ...recent];
-      if (!rows.length) { box.innerHTML = '<div class="ts-sec">예약 게시</div><div class="empty">예약된 글이 없습니다.</div>'; return; }
-      box.innerHTML = `<div class="ts-sec">예약 게시 (예약 시각부터 15분 안에 자동으로 올라갑니다)</div><div class="ts-wrap"><table class="ts-table"><tr><th class="t">올릴 때 · 첫 줄</th><th>사진</th><th>링크 답글</th><th>상태</th><th></th></tr>` +
-        rows.map(p => {
-          const first = String(p.story_text || '').split('\n').find(l => l.trim()) || '';
-          const title = p.permalink ? `<a href="${escapeHtml(safeUrl(p.permalink))}" target="_blank" rel="noopener noreferrer">${escapeHtml(first.slice(0, 60))}</a>` : escapeHtml(first.slice(0, 60));
-          return `<tr><td class="t">${title}<span class="m">${escapeHtml(kstTime(p.scheduled_at))}${p.label ? ' · ' + escapeHtml(p.label) : ''}${p.topic_tag ? ' · 태그 ' + escapeHtml(p.topic_tag) : ''}</span>${p.error ? `<span class="err">${escapeHtml(p.error)}</span>` : ''}</td>
-            <td>${p.image_url ? '있음' : '–'}</td><td>${p.link_text ? (p.link_media_id ? '올라감' : '있음') : '–'}</td>
-            <td><span class="st ${escapeHtml(p.status)}">${SCHED_LABEL[p.status] || escapeHtml(p.status)}</span></td>
-            <td>${p.status === 'scheduled' ? `<button class="btn-sec btn-xs" onclick="cancelThreadsSchedule(${Number(p.id)}, this)">취소</button>` : ''}</td></tr>`;
-        }).join('') + '</table></div>';
-    }
-    async function cancelThreadsSchedule(id, btn) {
-      if (!confirm('이 예약 글을 취소할까요? (올라가지 않습니다. 다시 올리려면 새로 예약해야 합니다)')) return;
-      if (btn) btn.disabled = true;
-      const { status, data } = await draftApi('threads_schedule_cancel', { id }).catch(e => ({ status: 0, data: { error: friendlyError(e) } }));
-      if (status !== 200) { showToast(`⚠️ 취소하지 못했습니다. ${status ? friendlyError(httpError(status, data)) : data.error}`); if (btn) btn.disabled = false; return; }
-      showToast('예약을 취소했습니다.');
-      loadThreadsSchedule();
+    async function tidyPublished() {
+      const hits = publishedMatches();
+      if (tidying || !hits.length) return;
+      tidying = true;
+      renderDraftBanner();
+      const prev = hits.map(h => { const d = draftList.find(x => x.id === h.id); return { id: d.id, status: d.status || 'writing', published_url: d.published_url || '' }; });
+      const { done, error } = await saveDraftStatus(hits.map(h => ({ id: h.id, status: 'published', ...(h.url ? { published_url: h.url } : {}) })));
+      tidying = false;
+      if (isPublishedDraft(currentDraftRow())) hidePublishBar();
+      renderDraftSelect();
+      const undo = done.length ? { label: '되돌리기', run: () => restoreDrafts(prev.filter(p => done.includes(p.id))) } : null;
+      showToast(error
+        ? `⚠️ ${hits.length - done.length}건은 옮기지 못했습니다. ${friendlyError(error)}`
+        : `✅ 이미 발행된 초안 ${done.length}건을 '발행 완료'로 옮겼습니다.`, undo);
+      refreshDraftList();
     }
 
     // ---------- 건의하기 (테스터 환경: 남긴 건의는 그 환경 DB에, 작업 키 필요) ----------
     let FEEDBACK = [];
     function feedbackContext() {
-      const d = draftList.find(x => x.id === currentDraftId);
+      const d = currentDraftRow();
       return {
         draft_id: currentDraftId || null,
         draft_title: document.getElementById('draft-title').value.trim() || (d && d.title) || '',
         body_chars: bodyEl().value.length,
-        reviewed: !!reviewState,
-        news_title: selectedNews ? selectedNews.title : '',
         screen: `${window.innerWidth}x${window.innerHeight}`,
         ua: navigator.userAgent
       };
@@ -3315,7 +2121,7 @@
     async function openFeedback() {
       if (!getWorkKey()) { showToast('건의를 남기려면 먼저 왼쪽 ☰ 서랍 아래 ⚿ 작업 키 버튼으로 작업 키를 넣어 주세요.'); return; }
       const c = feedbackContext();
-      document.getElementById('fb-ctx').textContent = `함께 저장: ${c.draft_title ? `초안 「${c.draft_title.slice(0, 20)}」` : '열린 초안 없음'}${c.reviewed ? ' · 첨삭함' : ''} · 화면 ${c.screen}`;
+      document.getElementById('fb-ctx').textContent = `함께 저장: ${c.draft_title ? `초안 「${c.draft_title.slice(0, 20)}」` : '열린 초안 없음'} · 화면 ${c.screen}`;
       openModal('fb-modal', '#fb-text');
       loadFeedback();
     }
@@ -3382,12 +2188,11 @@
     function renderDraftManager() {
       const box = document.getElementById('dm-list');
       if (!draftList.length) { box.innerHTML = '<div class="empty">저장된 초안이 없습니다.</div>'; return; }
-      const ST = { writing: '작성중', reviewed: '첨삭함', published: '발행' };
       box.innerHTML = draftList.map(d => {
-        const cur = d.id === currentDraftId;
+        const cur = d.id === currentDraftId, url = isPublishedDraft(d) ? safeUrl(d.published_url) : '#';
         return `<div class="dm-row${cur ? ' cur' : ''}">
           <div class="t"><b>${escapeHtml(draftName(d))}</b>
-            <div class="m">${escapeHtml(formatKstDate(d.updated_at))} · ${ST[d.status] || escapeHtml(d.status || '')}${cur ? ' · 지금 보고 있는 초안' : ''}</div></div>
+            <div class="m">${escapeHtml(formatKstDate(d.updated_at))} · ${escapeHtml(DRAFT_STATUS[d.status] || d.status || '')}${cur ? ' · 지금 보고 있는 초안' : ''}${url !== '#' ? ` · <a class="link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">네이버 글 보기 ↗</a>` : ''}</div></div>
           ${cur ? '' : `<button class="btn-sec btn-xs" onclick="openDraftFromManager(${Number(d.id)})">열기</button>`}
           <button class="btn-sec btn-xs danger" onclick="deleteDraft(${Number(d.id)}, this)">삭제</button>
         </div>`;
@@ -3422,16 +2227,6 @@
       renderDraftManager();
       document.getElementById('btn-archive').disabled = !draftList.length;
       showToast('🗑️ 초안을 삭제했습니다.');
-    }
-
-    let decisionTimer = null;
-    function saveReviewDecisions() {
-      if (!getWorkKey() || !reviewState?.review_id) return;
-      clearTimeout(decisionTimer);
-      decisionTimer = setTimeout(() => {
-        draftApi('review_decision', { review_id: reviewState.review_id, decisions: reviewState.decisions })
-          .catch(e => console.warn('review_decision 실패:', e));
-      }, 800);
     }
 
     // 탭을 닫기 전에 남은 저장 시도 (이 브라우저 저장은 바로, 서버 저장은 keepalive로)
@@ -3526,6 +2321,7 @@
     function openMore() {
       closeImgPop(); hideFloat();
       $id('pop-preview-t').textContent = isPreviewOn() ? '편집으로 돌아가기' : '미리보기';
+      $id('pop-publish-t').textContent = isPublishedDraft(currentDraftRow()) ? '작성 중으로 되돌리기' : '발행 완료 처리';
       $id('more-pop').classList.remove('hidden');
       $id('btn-more').setAttribute('aria-expanded', 'true');
     }
@@ -3668,22 +2464,22 @@
       else fmtHeading();
     }
 
-    // ---------- 초안 만드는 중 (20~40초): 단계 안내 + 취소 ----------
+    // ---------- 초안 만드는 중 (보통 20~40초, 긴 메모는 1분 이상): 단계 안내 + 취소 ----------
     // 서버는 한 번에 답을 주므로 단계는 걸린 시간으로 보여 주는 대략적인 안내
-    var refineAc = null, refineCancelled = false, genTimer = null, genStart = 0;
+    var refineAc = null, refineCancelled = false, genTimer = null, genStart = 0, genSpan = 40;
     function tickGen() {
       const s = Math.floor((Date.now() - genStart) / 1000);
-      const step = s < 5 ? 1 : s < 20 ? 2 : 3;
+      const step = s < 5 ? 1 : s < genSpan / 2 ? 2 : 3;
       document.querySelectorAll('#gen-progress .gen-steps span').forEach(sp => {
         const n = Number(sp.dataset.step);
         sp.classList.toggle('on', n === step);
         sp.classList.toggle('done', n < step);
       });
       $id('gen-elapsed').textContent = `${s}초`;
-      $id('gen-fill').style.width = Math.min(95, 6 + s / 40 * 86) + '%';
+      $id('gen-fill').style.width = Math.min(95, 6 + s / genSpan * 86) + '%';
     }
-    function startGenProgress() {
-      genStart = Date.now();
+    function startGenProgress(span = 40) {
+      genStart = Date.now(); genSpan = span;
       const box = $id('gen-progress');
       box.classList.remove('hidden');
       $id('btn-gen-cancel').disabled = false;
