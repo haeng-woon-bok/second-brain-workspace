@@ -4,6 +4,8 @@
 (function (global) {
   const MAX_SIDE = 2000;                  // 긴 변 최대
   const MAX_BYTES = 4.5 * 1024 * 1024;    // 한 번에 붙여 넣는 크기를 5MB 아래로
+  const JPEG_SIDE = 1600;                 // 확장으로 보내는 사진(JPEG): 긴 변 최대
+  const JPEG_BYTES = 2 * 1024 * 1024;     // 한 장 2MB 이하
 
   // ---------- 저장 ----------
   let dbName = 'dad_studio_images', dbPromise = null;
@@ -122,7 +124,42 @@
     }
   }
 
+  // ---------- 그림 → 확장으로 보낼 JPEG (v0.2) ----------
+  // 긴 변 1600px · 품질 0.85 · 흰 바탕 · 2MB 이하. 다시 그려 저장하므로 위치 정보(EXIF)가 빠지는 것이 원칙이지만,
+  // 아이폰 Safari는 Canvas로 만든 JPEG에도 EXIF 구간(FF E1)을 붙일 수 있어서 한 번 더 잘라 낸다.
+  function stripExif(b) {
+    if (!(b[0] === 0xFF && b[1] === 0xD8)) return new Blob([b], { type: 'image/jpeg' });
+    const keep = [b.subarray(0, 2)];
+    let i = 2;
+    while (i + 3 < b.length && b[i] === 0xFF && b[i + 1] !== 0xDA) {
+      const end = i + 2 + (b[i + 2] << 8 | b[i + 3]);
+      if (end > b.length) break;
+      if (b[i + 1] !== 0xE1) keep.push(b.subarray(i, end));
+      i = end;
+    }
+    return new Blob([...keep, b.subarray(i)], { type: 'image/jpeg' });
+  }
+  async function toJpeg(source) {
+    let bmp;
+    try { bmp = await createImageBitmap(source); }
+    catch (e) { throw new Error('이 형식의 사진은 열 수 없습니다(HEIC 등). JPG나 PNG로 바꿔 골라 주세요.'); }
+    let scale = Math.min(1, JPEG_SIDE / Math.max(bmp.width, bmp.height)), quality = 0.85;
+    for (;;) {
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(bmp.width * scale));
+      c.height = Math.max(1, Math.round(bmp.height * scale));
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff';                            // 투명한 PNG는 흰 바탕에
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(bmp, 0, 0, c.width, c.height);
+      const raw = await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('JPEG 변환 실패')), 'image/jpeg', quality));
+      const blob = stripExif(new Uint8Array(await raw.arrayBuffer()));
+      if (blob.size <= JPEG_BYTES || Math.max(c.width, c.height) <= 400) { bmp.close && bmp.close(); return blob; }
+      if (quality > 0.6) quality -= 0.1; else scale *= 0.85;
+    }
+  }
+
   const supported = () => !!(global.navigator && navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined');
 
-  global.SlotImages = { init: (name) => { dbName = name; dbPromise = null; }, list, put, remove, clear, move, describe, match, toPng, supported };
+  global.SlotImages = { init: (name) => { dbName = name; dbPromise = null; }, list, put, remove, clear, move, describe, match, toPng, toJpeg, stripExif, supported };
 })(window);

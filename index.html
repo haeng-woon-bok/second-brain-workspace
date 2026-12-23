@@ -632,8 +632,8 @@
   </div>
 
   <script src="naver-format.js?v=20261214"></script>
-  <script src="slot-images.js?v=20261214"></script>
-  <script src="naver-send.js?v=20261222"></script>
+  <script src="slot-images.js?v=20261222v2"></script>
+  <script src="naver-send.js?v=20261222v2"></script>
   <script>
     // 환경(블로그)마다 서버가 따로: 주소 끝에 ?studio=tester 로 한 번 열면 이 브라우저가 기억 (?studio=main 으로 되돌림)
     const STUDIOS = { main: 'https://slack-second-brain.dloolb7.workers.dev/', tester: 'https://studio-tester.dloolb7.workers.dev/' };
@@ -1312,6 +1312,15 @@
       await renderImageSlots();
     }
     const coverSlot = () => SLOT_REC.findIndex(r => r && r.cover);
+    // 확장(v0.2 이상)으로 보낼 사진: 보내기 직전에 자리를 새로 읽어 최신 상태로 → [{ n: 사진 번호, cover, rec: 담은 사진 }]
+    // 확장은 15장까지만 받으므로 그보다 많으면 보내지 않고 기존 차례 복사 띠로 (naver-send.js)
+    async function photosToSend() {
+      try { await renderImageSlots(); } catch (e) { console.warn('사진 자리 새로 읽기 실패:', e); }
+      const list = [];
+      SLOT_REC.forEach((rec, i) => { if (rec && i < 99) list.push({ n: i + 1, cover: !!rec.cover, rec }); });
+      if (list.length > 15) { showToast('사진이 15장보다 많아 자동으로 넣지 않습니다. 한 장씩 복사해 붙여 주세요.'); return []; }
+      return list;
+    }
     // 사진 한 장을 그림 데이터로 복사 (PC Chrome 기준). 누른 직후에 write를 불러야 브라우저가 허용
     async function copySlotImage(i) {
       const rec = SLOT_REC[i];
