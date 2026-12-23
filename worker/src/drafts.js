@@ -6,6 +6,7 @@
 // (첨삭 기능은 2026-12-22 제거. DB의 draft_reviews 표와 기록은 그대로 둠)
 
 import { supabaseHeaders } from './lib.js';
+import { clearDraftImages } from './draft-images.js';
 
 // 작업 키가 있어야 하는 요청 (초안 + 건의하기)
 export const DRAFT_TYPES = new Set(['drafts_list', 'draft_get', 'draft_save', 'draft_archive', 'feedback_add', 'feedback_list', 'feedback_update']);
@@ -109,7 +110,13 @@ function sanitizeFeedbackContext(c) {
   };
 }
 
-export async function handleDraftRequest(body, env) {
+// 발행 완료·삭제된 초안의 사진을 뒤에서 지움: 지우기가 실패해도 상태 변경은 그대로 성공 (남은 사진은 아침 작업이 다시 지움)
+function cleanLater(env, ctx, id) {
+  const job = Promise.resolve().then(() => clearDraftImages(env, id)).catch(e => console.warn('초안 사진 정리 실패:', id, e.message));
+  if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(job);
+}
+
+export async function handleDraftRequest(body, env, ctx) {
   if (String(body.type || '').startsWith('feedback_')) {
     try {
       return await handleFeedback(body, env);
@@ -118,7 +125,7 @@ export async function handleDraftRequest(body, env) {
       throw e;
     }
   }
-  return handleDraft(body, env);
+  return handleDraft(body, env, ctx);
 }
 
 async function handleFeedback(body, env) {
@@ -172,7 +179,7 @@ async function listDrafts(env) {
     .map(r => ({ ...r, memo: String(r.memo || '').slice(0, 80) }));
 }
 
-async function handleDraft(body, env) {
+async function handleDraft(body, env, ctx) {
   switch (body.type) {
     case 'drafts_list':
       return { status: 200, json: { drafts: await listDrafts(env) } };
@@ -204,7 +211,10 @@ async function handleDraft(body, env) {
       let filter = `drafts?id=eq.${id}`;
       if (body.base_updated_at && !body.force) filter += `&updated_at=eq.${encodeURIComponent(body.base_updated_at)}`;
       const rows = await sb(env, filter, { method: 'PATCH', body: patch, prefer: 'return=representation' });
-      if (rows.length) return { status: 200, json: { id, updated_at: rows[0].updated_at, created: false } };
+      if (rows.length) {
+        if (fields.status === 'published') cleanLater(env, ctx, id);
+        return { status: 200, json: { id, updated_at: rows[0].updated_at, created: false } };
+      }
 
       const current = await sb(env, `drafts?select=*&id=eq.${id}`);
       if (!current.length) return { status: 404, json: { error: '초안을 찾을 수 없습니다.' } };
@@ -215,6 +225,7 @@ async function handleDraft(body, env) {
       const id = toId(body.id);
       if (!id) return { status: 400, json: { error: 'id가 필요합니다.' } };
       await sb(env, `drafts?id=eq.${id}`, { method: 'PATCH', body: { status: 'archived', updated_at: new Date().toISOString() } });
+      cleanLater(env, ctx, id);
       return { status: 200, json: { id, archived: true } };
     }
   }

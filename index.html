@@ -633,6 +633,7 @@
 
   <script src="naver-format.js?v=20261214"></script>
   <script src="slot-images.js?v=20261222v2"></script>
+  <script src="slot-sync.js?v=20261222v2"></script>
   <script src="naver-send.js?v=20261222v2"></script>
   <script>
     // 환경(블로그)마다 서버가 따로: 주소 끝에 ?studio=tester 로 한 번 열면 이 브라우저가 기억 (?studio=main 으로 되돌림)
@@ -655,6 +656,20 @@
         ? `https://${alias}-slack-second-brain.dloolb7.workers.dev/`
         : STUDIOS[STUDIO];
     })();
+    // 폰↔PC 초안 사진 동기화 (slot-sync.js): 내 환경(?studio=main) + 작업 키가 있을 때만 켜짐. 테스터 환경이거나 키가 없으면 사진 요청은 한 건도 가지 않음
+    const SLOT_SYNC = SlotSync.create({
+      studio: STUDIO, workerUrl: WORKER_URL, images: SlotImages, tombKey: SK('dad_studio_slot_tomb'),
+      getKey: () => getWorkKey(),
+      getSlots: (id) => (id === currentDraftId ? SLOT_INFO : []),
+      storage: (() => { try { return localStorage; } catch (e) { return null; } })() || undefined,
+      onChange: () => scheduleSlotRefresh(),                 // 내려받은·지운 사진, 동기화가 꺼짐 → 화면 다시 그리기
+      online: () => navigator.onLine !== false,
+      visible: () => document.visibilityState === 'visible',
+      addVisibilityListener: (tick) => document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tick(); })
+    });
+    let SLOT_SYNC_NEXT = false;   // 초안을 연 직후: 본문의 자리가 그려지면 한 번 맞춤
+    const slotSyncId = () => (Number.isInteger(currentDraftId) ? currentDraftId : null);
+    SLOT_SYNC.start(slotSyncId);
 
     let ARCHIVES_CACHE = [];
     let saveTimer = null;
@@ -1213,7 +1228,7 @@
       return `<a class="link" href="https://search.naver.com/search.naver?where=image&query=${enc}" target="_blank" rel="noopener noreferrer">네이버 이미지 ↗</a>
         <a class="link" href="https://www.google.com/search?tbm=isch&q=${enc}" target="_blank" rel="noopener noreferrer">구글 이미지 ↗</a>`;
     }
-    // 담은 사진은 이 브라우저에만 저장 (slot-images.js). 초안 번호 + 자리(종류·순서·설명)로 찾음
+    // 담은 사진은 이 브라우저에 먼저 저장 (slot-images.js). 초안 번호 + 자리(종류·순서·설명)로 찾음. 내 환경에서 작업 키가 있으면 slot-sync.js가 서버와도 맞춤
     let IMAGE_SLOTS = [];
     let SLOT_INFO = [];           // 자리별 {label, desc, order, count}
     let SLOT_REC = [];            // 자리별 담은 사진 (없으면 null)
@@ -1240,6 +1255,7 @@
       IMAGE_SLOTS = slots; SLOT_INFO = SlotImages.describe(slots); SLOT_REC = found;
       drawImageSlots();
       drawSeq();
+      if (SLOT_SYNC_NEXT) { SLOT_SYNC_NEXT = false; if (slotSyncId()) SLOT_SYNC.sync(slotSyncId()); }
     }
     function slotUrl(rec) {
       let u = SLOT_URL.get(rec.id);
@@ -1250,7 +1266,7 @@
       const box = document.getElementById('img-slots');
       box.classList.toggle('hidden', !IMAGE_SLOTS.length);
       if (!IMAGE_SLOTS.length) { box.innerHTML = ''; return; }
-      box.innerHTML = `<div class="sh">이미지 자리 ${IMAGE_SLOTS.length}곳 — [네이버용 복사]로 글을 붙여 넣은 뒤, '📷 사진' 줄마다 사진을 붙여 넣고 그 줄은 지우세요. 담은 사진은 이 브라우저에만 저장되고 서버로 올라가지 않습니다.</div>` +
+      box.innerHTML = `<div class="sh">이미지 자리 ${IMAGE_SLOTS.length}곳 — [네이버용 복사]로 글을 붙여 넣은 뒤, '📷 사진' 줄마다 사진을 붙여 넣고 그 줄은 지우세요. ${escapeHtml(SLOT_SYNC.note())}</div>` +
         IMAGE_SLOTS.map((s, i) => {
           const rec = SLOT_REC[i];
           let acts;
@@ -1269,14 +1285,15 @@
     }
     function slotTarget(i) {
       const rec = SLOT_REC[i];
-      return { info: SLOT_INFO[i], no: i + 1, oldId: rec ? rec.id : null, cover: !!(rec && rec.cover) };
+      return { info: SLOT_INFO[i], no: i + 1, oldId: rec ? rec.id : null, oldRec: rec || null, cover: !!(rec && rec.cover) };
     }
     async function saveSlotImage(target, source) {
       const blob = await SlotImages.toPng(source);
-      if (target.oldId) await SlotImages.remove(target.oldId);
-      // 초안 번호는 저장하는 순간의 것 (파일을 고르는 동안 새 초안이 처음 저장될 수 있음)
-      await SlotImages.put({ draft: draftImageKey(), ...target.info, blob, cover: target.cover });
+      if (target.oldId) { SLOT_SYNC.removed(draftImageKey(), target.oldRec); await SlotImages.remove(target.oldId); }
+      // 초안 번호는 저장하는 순간의 것 (파일을 고르는 동안 새 초안이 처음 저장될 수 있음). pid는 어느 기기에서나 같은 사진을 알아보는 번호표
+      await SlotImages.put({ draft: draftImageKey(), ...target.info, blob, cover: target.cover, pid: SlotSync.newPid(), at: Date.now() });
       await renderImageSlots();
+      SLOT_SYNC.kick(slotSyncId);
     }
     function pickSlotImage(i) {
       PICK_TARGET = slotTarget(i);
@@ -1298,8 +1315,10 @@
     async function removeSlotImage(i) {
       const rec = SLOT_REC[i];
       if (!rec) return;
+      SLOT_SYNC.removed(draftImageKey(), rec);
       await SlotImages.remove(rec.id);
       await renderImageSlots();
+      SLOT_SYNC.kick(slotSyncId);
     }
     async function toggleCover(i) {
       const rec = SLOT_REC[i];
@@ -1310,6 +1329,7 @@
         if (!!r.cover !== want) await SlotImages.put({ ...r, cover: want });
       }
       await renderImageSlots();
+      SLOT_SYNC.kick(slotSyncId);
     }
     const coverSlot = () => SLOT_REC.findIndex(r => r && r.cover);
     // 확장(v0.2 이상)으로 보낼 사진: 보내기 직전에 자리를 새로 읽어 최신 상태로 → [{ n: 사진 번호, cover, rec: 담은 사진 }]
@@ -1698,6 +1718,7 @@
         currentDraftId = Number(localStorage.getItem(LS.id)) || null;
         currentUpdatedAt = localStorage.getItem(LS.ts) || null;
       } catch (e) {}
+      SLOT_SYNC_NEXT = true;      // 페이지를 열 때(작업 키를 넣었을 때도): 본문의 자리가 그려지면 서버 사진과 맞춤
       scheduleSlotRefresh();
       const keyBtn = document.getElementById('work-key-btn');
       const keyLabel = keyBtn.querySelector('.kb-t');
@@ -1867,6 +1888,7 @@
           const isNew = !currentDraftId;
           if (isNew) await SlotImages.move('local', data.id).catch(e => console.warn('담은 사진 옮기기 실패:', e));
           setCurrentDraft(data.id, data.updated_at);
+          if (isNew) SLOT_SYNC.kick(slotSyncId);       // 처음 서버에 저장된 초안: 담아 둔 사진을 올림
           const t = new Date(data.updated_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
           dbSaveFailed = false;
           setDbStatus(`서버 저장됨 ${t}`, 'ok');
@@ -1896,6 +1918,7 @@
 
     function applyDraft(d) {
       suppressDbSave = true;
+      SLOT_SYNC_NEXT = true;                            // 이 초안의 자리가 그려지면 서버 사진과 맞춤
       try {
         document.getElementById('draft-title').value = d.title || '';
         document.getElementById('draft-memo').value = mergeTagsIntoMemo(d.memo, d.tags);
@@ -2068,6 +2091,8 @@
     // '작성 중'으로 되돌리기 (⋯ 메뉴, 알림의 [되돌리기]). openId: 되돌린 뒤 다시 열 초안
     async function restoreDrafts(items, openId) {
       const { done, error } = await saveDraftStatus(items);
+      // 발행 완료 때 서버 사진이 지워졌으므로, 이 기기에 남은 사진을 다시 올림
+      for (const id of done) { try { await SLOT_SYNC.reuploadAll(id); } catch (e) { console.warn('사진 다시 올리기 실패:', e); } }
       keepAsWriting(publishedMatches().map(h => h.id).filter(id => done.includes(id)));   // 곧바로 다시 '이미 발행된 초안'으로 잡히지 않게
       renderDraftSelect();
       if (openId && done.includes(openId)) await onDraftSelect(String(openId));

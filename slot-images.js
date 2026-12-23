@@ -1,4 +1,5 @@
-// 이미지 자리에 담은 사진: 이 브라우저(IndexedDB)에만 저장. 서버로 보내지 않음.
+// 이미지 자리에 담은 사진: 이 브라우저(IndexedDB)에 먼저 저장. 내 환경에서 작업 키가 있으면 slot-sync.js가 뒤에서 서버(비공개)와 맞춘다.
+// 기록: { id, draft, label, desc, order, count, blob(PNG), cover, pid?, remote?, base?, jpeg?, at? } — pid 이하는 동기화용 선택 칸(없어도 예전 기록 그대로)
 // 네이버는 HTML에 넣은 그림(data:)을 지우고 바깥 주소 그림은 대표 이미지로 못 고르므로,
 // 글은 [네이버용 복사]로 한 번, 사진은 한 장씩 그림 데이터(ClipboardItem image/png)로 붙여 넣는다 (2026-12-14 붙여넣기 시험).
 (function (global) {
@@ -53,12 +54,31 @@
     if (!(await open())) { memory.delete(id); return; }
     await run('readwrite', s => s.delete(id));
   }
+  // 기록 한 건의 일부 칸만 바꿈 (한 트랜잭션에서 읽고 쓰므로 그 사이에 바뀐 다른 칸을 덮어쓰지 않음). 이미 지워진 기록은 되살리지 않고 false
+  async function patch(id, fields) {
+    const db = await open();
+    if (!db) {
+      const r = memory.get(id);
+      if (!r) return false;
+      memory.set(id, { ...r, ...fields });
+      return true;
+    }
+    return new Promise((ok, no) => {
+      const tx = db.transaction('images', 'readwrite'), st = tx.objectStore('images');
+      let found = false;
+      const g = st.get(id);
+      g.onsuccess = () => { if (g.result) { found = true; st.put({ ...g.result, ...fields }); } };
+      tx.oncomplete = () => ok(found);
+      tx.onerror = tx.onabort = () => no(tx.error || new Error('저장 실패'));
+    });
+  }
   async function clear(draft) {
     for (const r of await list(draft)) await remove(r.id);
   }
   // 새 초안이 처음 서버에 저장돼 번호가 생기면 사진도 그 번호로 옮김
+  // (다른 초안으로 옮기면 서버에 있던 이름은 이 초안 것이 아니므로 잊음: pid·jpeg는 그대로)
   async function move(from, to) {
-    for (const r of await list(from)) await put({ ...r, draft: to });
+    for (const r of await list(from)) await put({ ...r, draft: to, remote: null, base: null });
   }
 
   // ---------- 본문의 이미지 자리 ↔ 저장한 사진 ----------
@@ -161,5 +181,5 @@
 
   const supported = () => !!(global.navigator && navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined');
 
-  global.SlotImages = { init: (name) => { dbName = name; dbPromise = null; }, list, put, remove, clear, move, describe, match, toPng, toJpeg, stripExif, supported };
+  global.SlotImages = { init: (name) => { dbName = name; dbPromise = null; }, list, put, patch, remove, clear, move, describe, match, toPng, toJpeg, stripExif, supported };
 })(window);

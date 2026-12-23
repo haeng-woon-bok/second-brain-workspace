@@ -5,6 +5,7 @@
 import { supabaseHeaders } from './lib.js';
 import { handleWebDraft } from './draft.js';
 import { DRAFT_TYPES, checkWorkKey, handleDraftRequest } from './drafts.js';
+import { DRAFT_IMAGE_TYPES, handleDraftImageUpload, handleDraftImageRequest, sweepStaleDraftImages } from './draft-images.js';
 import { NEWS_TYPES, handleNewsRequest } from './news.js';
 import { handlePostDigests } from './digests.js';
 import { getPublishDates, sortByPublished } from './published.js';
@@ -41,6 +42,11 @@ export default {
     if (path === '/threads/delete' && request.method === 'POST') return handleMetaCallback(request, env, 'delete');
     if (path === '/threads/deleted') return new Response('스레드 연결 정보(토큰)를 지웠습니다. Your Threads connection data has been deleted.', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     if (request.method !== 'POST') return new Response('OK', { status: 200 });
+    // 초안 사진 올리기: 본문이 JPEG 바이트라서 JSON을 읽기 전에 따로 처리 (작업 키 확인도 그 안에서, 본문 읽기 전에)
+    if (path === '/draft-image') {
+      const r = await handleDraftImageUpload(request, env);
+      return jsonResponse(r.json, r.status);
+    }
 
     let body;
     try {
@@ -186,6 +192,28 @@ export default {
       }
     }
 
+    // 초안 사진 (목록·내려받기·이름 바꾸기·지우기): 작업 키가 맞을 때만. 내 환경에서만 켜짐 (DRAFT_IMAGES)
+    if (DRAFT_IMAGE_TYPES.has(body.type)) {
+      if (String(env.DRAFT_IMAGES || '') !== 'on') return jsonResponse({ error: '사진 동기화가 꺼져 있습니다.', code: 'draft_images_off' }, 403);
+      const auth = await checkWorkKey(request, env);
+      if (auth === 'not_configured') return jsonResponse({ error: '서버에 작업 키(WORK_KEY)가 아직 설정되지 않았습니다.', code: 'work_key_not_configured' }, 503);
+      if (auth !== 'ok') {
+        if (env.AI_LIMITER) {
+          const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+          const { success } = await env.AI_LIMITER.limit({ key: `auth:${ip}` });
+          if (!success) return jsonResponse({ error: '요청이 너무 많습니다. 1분 뒤 다시 시도해 주세요.' }, 429);
+        }
+        return jsonResponse({ error: '작업 키가 올바르지 않습니다.', code: 'work_key_invalid' }, 401);
+      }
+      try {
+        const r = await handleDraftImageRequest(body, env);
+        if (r.binary) return new Response(r.binary, { status: 200, headers: { ...corsHeaders, 'Content-Type': r.contentType, 'Cache-Control': 'no-store' } });
+        return jsonResponse(r.json, r.status);
+      } catch (e) {
+        return jsonResponse({ error: e.message }, 502);
+      }
+    }
+
     if (DRAFT_TYPES.has(body.type)) {
       const auth = await checkWorkKey(request, env);
       if (auth === 'not_configured') {
@@ -201,7 +229,7 @@ export default {
         return jsonResponse({ error: '작업 키가 올바르지 않습니다.', code: 'work_key_invalid' }, 401);
       }
       try {
-        const { status, json } = await handleDraftRequest(body, env);
+        const { status, json } = await handleDraftRequest(body, env, ctx);
         return jsonResponse(json, status);
       } catch (e) {
         return jsonResponse({ error: e.message }, e.status === 401 || e.status === 403 ? 500 : 502);
@@ -220,6 +248,11 @@ export default {
       ctx.waitUntil(collectThreadsInsights(env).then(
         r => console.log('스레드 인사이트 수집:', JSON.stringify(r)),
         e => console.warn('스레드 인사이트 수집 실패:', e.message)
+      ));
+      // 발행 완료·삭제된 초안에 남은 사진 정리 (정리가 실패했을 때의 안전망. DRAFT_IMAGES가 꺼진 환경에서는 아무것도 안 함)
+      ctx.waitUntil(sweepStaleDraftImages(env).then(
+        r => { if (r.cleared) console.log('초안 사진 정리:', JSON.stringify(r)); },
+        e => console.warn('초안 사진 정리 실패:', e.message)
       ));
       return;
     }
