@@ -870,3 +870,21 @@ test('이 기능이 없던 예전 기록(번호표 없음)에도 번호표를 �
   assert.ok(rec.jpeg && rec.jpeg.size > 0, '올릴 JPEG를 기록에 남김');
   assert.equal(sb.uploads[0].headers['content-type'], 'image/jpeg');
 });
+
+test('호환: 아직 배포되지 않은 예전 서버(사진 요청을 몰라 400 Invalid request)에서는 한 번만 묻고 조용히 끔', async () => {
+  const sb = fakeSupabase().install(); sb.addDraft(1);
+  const pc = device('PC', sb);
+  await pc.add(1);
+  const hits = [];
+  pc.sync = SlotSync.create({
+    studio: 'main', workerUrl: W, images: pc.images, getKey: () => KEY, getSlots: () => SLOTS, onChange: () => { pc.changes++; },
+    fetch: async (url, init) => { hits.push(String(url)); return new Response(JSON.stringify({ error: 'Invalid request' }), { status: 400, headers: { 'Content-Type': 'application/json' } }); }
+  });
+  const r = await pc.sync.sync(1);
+  assert.deepEqual([r.ok, r.reason], [false, 'off']);
+  assert.equal(pc.sync.enabled(), false);
+  await pc.sync.sync(1); await pc.sync.sync(1);
+  assert.equal(hits.length, 1, '다시 묻지 않음');
+  assert.match(pc.sync.note(), /이 브라우저에만/);
+  assert.equal((await pc.recs()).length, 1, '사진은 그대로');
+});

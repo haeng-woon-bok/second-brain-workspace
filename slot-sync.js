@@ -204,9 +204,12 @@
       try { listing = await api.list(draftId); }
       catch (e) {
         const [kind, why] = classify(e);
+        // 아직 이 기능이 없는 예전 서버: 이 요청을 모르면 코드 없는 400('Invalid request')으로 답함 → 이 페이지에서는 조용히 끄고 다시 묻지 않음
+        const oldServer = e && e.status === 400 && !e.code;
         if (kind === 'off') turnOff(why);
+        else if (oldServer) turnOff('unsupported');
         state.lastError = e;
-        return { ok: false, reason: kind === 'off' ? 'off' : e && e.status === 404 ? 'draft_missing' : 'error' };
+        return { ok: false, reason: kind === 'off' || oldServer ? 'off' : e && e.status === 404 ? 'draft_missing' : 'error' };
       }
       state.lastError = null;
       const closed = !['writing', 'reviewed'].includes(listing.draft && listing.draft.status);
