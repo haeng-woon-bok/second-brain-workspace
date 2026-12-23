@@ -32,22 +32,24 @@
   <p class="meta">적용 대상: Chrome 확장프로그램 「인사이트 스튜디오 보내기 (블로그 글쓰기 도우미)」 · 시행일: 2026-12-22</p>
 
   <div class="box">
-    <b>핵심 요약:</b> 이 확장프로그램은 사용자의 개인정보, 네이버 로그인 정보, 글 내용, 첨부 이미지를 <b>외부 서버로 전송하거나 디스크에 영구 저장하지 않습니다.</b> 사용자가 버튼을 누른 순간에만 브라우저 메모리(<code>chrome.storage.session</code>)를 거쳐 네이버 블로그 글쓰기 탭으로 전달한 뒤 즉시 삭제합니다.
+    <b>핵심 요약:</b> 이 확장프로그램은 사용자의 개인정보, 네이버 로그인 정보, 글 내용, 첨부 이미지를 <b>외부 서버로 전송하거나 디스크에 영구 저장하지 않습니다.</b> 사용자가 버튼을 누른 순간에만 기기 내 메모리에서 처리합니다. 글 본문은 브라우저 임시 메모리(<code>chrome.storage.session</code>)를 거쳐 입력 즉시 삭제되며, 첨부 사진은 저장소에 기록하지 않고 스튜디오 탭에서 네이버 탭으로 한 장씩 메모리 전달한 뒤 즉시 해제합니다.
   </div>
 
-  <h2>1. 수집·전송하는 정보</h2>
-  <p>이 확장프로그램은 어떠한 개인정보도 수집·판매·제3자 제공하지 않으며, 외부 서버로 네트워크 요청(<code>fetch</code>, <code>XMLHttpRequest</code> 등)을 전혀 보내지 않습니다.</p>
+  <h2>1. 처리하는 정보와 방식 (기기 내 1회성 로컬 처리)</h2>
+  <p>이 확장프로그램은 사용자가 직접 작성한 글·사진(웹사이트 콘텐츠)을 <b>오직 사용자의 기기 안에서만 1회성으로 처리</b>합니다. 어떠한 데이터도 외부 서버로 전송(<code>fetch</code>, <code>XMLHttpRequest</code> 등), 판매, 제3자 제공하지 않으며 디스크에 영구 저장하지 않습니다.</p>
   <table>
     <tr><th>항목</th><th>처리 방식</th></tr>
-    <tr><td>작성 중인 제목·서식 본문·첨부 사진</td><td>사용자가 인사이트 스튜디오에서 <b>[네이버로 보내기]</b> 버튼을 누른 직후에만 브라우저 임시 메모리(<code>chrome.storage.session</code>)에 1회용으로 보관하고, 네이버 글쓰기 창에 채우는 즉시 삭제합니다. 만료(기본 2분, 로그인·팝업 대기 최대 10분)되거나 탭이 닫혀도 즉시 삭제됩니다.</td></tr>
+    <tr><td>작성 중인 제목·서식 본문</td><td>사용자가 인사이트 스튜디오에서 <b>[네이버로 보내기]</b> 버튼을 누른 직후에만 브라우저 임시 메모리(<code>chrome.storage.session</code>)에 1회용으로 보관하고, 네이버 글쓰기 창에 채우는 즉시 삭제합니다. 만료(기본 2분, 로그인·팝업 대기 최대 10분)되거나 탭이 닫혀도 즉시 삭제됩니다.</td></tr>
+    <tr><td>첨부 사진</td><td><code>chrome.storage.session</code>이나 디스크에 저장하지 않습니다. 네이버 글쓰기 창이 본문을 채우는 동안 스튜디오 탭에서 네이버 탭으로 한 장씩 메모리 전달한 뒤 즉시 해제합니다(전송 종료 또는 최대 10분 경과 시 자동 해제).</td></tr>
     <tr><td>네이버 블로그 ID</td><td>글쓰기 창 주소(<code>https://blog.naver.com/&lt;ID&gt;/postwrite</code>)를 열기 위해 일시적으로만 사용하며 저장하지 않습니다.</td></tr>
     <tr><td>네이버 계정·쿠키·비밀번호</td><td>접근하거나 읽지 않습니다.</td></tr>
-    <tr><td>진단 정보 복사 (선택)</td><td>사용자가 오류 해결을 위해 직접 <b>[진단 정보 복사]</b> 버튼을 눌렀을 때만 클립보드에 복사됩니다. 글 본문·제목·블로그 ID·주소 쿼리는 모두 제외하고 프레임 구조와 셀렉터 일치 개수만 담습니다.</td></tr>
+    <tr><td>진단 정보 복사 (선택)</td><td>사용자가 오류 해결을 위해 직접 <b>[진단 정보 복사]</b> 버튼을 눌렀을 때만 클립보드에 복사됩니다. 글 본문·제목·사진 데이터·파일명·블로그 ID·주소 쿼리는 모두 제외하고 프레임 구조, 셀렉터 일치 개수, 사진 개수·성공 여부만 담습니다.</td></tr>
   </table>
+  <p style="font-size:13.5px; color:var(--ink2);">※ 이 처리방침은 Chrome 확장프로그램에만 적용됩니다. 인사이트 스튜디오 웹 앱 자체의 초안·사진 동기화 기능은 별도의 웹 서비스 설정(작업 키)에 따라 동작합니다.</p>
 
   <h2>2. 사용 권한과 목적</h2>
   <ul>
-    <li><code>storage</code>: 스튜디오 탭에서 네이버 글쓰기 탭으로 글을 1회용 전달하기 위한 메모리 임시 보관(<code>chrome.storage.session</code>) 전용</li>
+    <li><code>storage</code>: 스튜디오 탭에서 네이버 글쓰기 탭으로 제목·서식 본문을 1회용 전달하기 위한 메모리 임시 보관(<code>chrome.storage.session</code>) 전용 (사진 저장에는 사용하지 않음)</li>
     <li><code>alarms</code>: 임시 보관 만료 시간(2분~10분)이 지난 데이터를 자동으로 삭제하기 위한 타이머 전용</li>
     <li><b>동작 페이지 제한:</b> 지정된 인사이트 스튜디오 페이지와 네이버 블로그 글쓰기 페이지(<code>blog.naver.com/*/postwrite*</code> 등)에서만 작동하며, 그 밖의 웹사이트에는 전혀 접근하지 않습니다.</li>
   </ul>
@@ -67,11 +69,11 @@
 
   <section class="en" lang="en">
     <h2>Privacy Policy Summary (English — For Chrome Web Store Review)</h2>
-    <p><b>Insight Studio Sender (Blog Writing Helper)</b> does not collect, transmit, sell, or share any personal data, browsing history, credentials, or user content with any external server or third party.</p>
+    <p><b>Insight Studio Sender (Blog Writing Helper)</b> processes the title, formatted body, and attached images of the user's own draft (Website Content) strictly on the user's device, once per explicit button click. It never transmits, sells, or shares any data with external servers or third parties, and writes nothing to disk.</p>
     <ul>
-      <li><b>Local-Only, Single-Use Processing:</b> Only when the user explicitly clicks the Send button in Insight Studio, the draft title, sanitized HTML body, and optional attached slot images are held ephemerally in <code>chrome.storage.session</code> (in-memory) keyed to the opened Naver Blog post-write tab, and are deleted immediately upon transfer, tab closure, or TTL expiration (2–10 minutes).</li>
-      <li><b>Zero External Network Calls:</b> The extension makes no external network requests and executes no remotely hosted code.</li>
-      <li><b>Minimal Permissions:</b> Only <code>storage</code> (ephemeral session handoff) and <code>alarms</code> (TTL cleanup) are requested. Content scripts run exclusively on Insight Studio and Naver Blog post-write URLs.</li>
+      <li><b>Local-Only, Single-Use Processing:</b> On explicit click in Insight Studio, the draft title and sanitized HTML body are held ephemerally in <code>chrome.storage.session</code> (in-memory) keyed to the opened Naver Blog post-write tab and deleted immediately upon transfer, tab closure, or TTL expiration (2–10 minutes). Attached slot images are never written to <code>chrome.storage.session</code> or disk; they are relayed one by one in memory between the Studio tab and Naver tab and immediately released.</li>
+      <li><b>Zero External Network Calls:</b> The extension makes no external network requests and executes no remotely hosted code. (Any separate draft/photo sync inside the Insight Studio web app itself is independent of this extension.)</li>
+      <li><b>Minimal Permissions:</b> Only <code>storage</code> (ephemeral text handoff, not used for images) and <code>alarms</code> (TTL cleanup) are requested. Content scripts run exclusively on Insight Studio and Naver Blog post-write URLs.</li>
       <li><b>No Automated Publishing:</b> The extension never clicks Publish, Save, or Schedule buttons and never overwrites non-empty drafts.</li>
       <li><b>Chrome Web Store Limited Use Compliance:</b> The use of information strictly adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.</li>
     </ul>
